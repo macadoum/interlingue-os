@@ -1,0 +1,14 @@
+node_modules/
+elm-stuff/
+dist/
+.env*
+*.log
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+.netlify/
+coverage/
+test-results/
+*.key
+*.pem

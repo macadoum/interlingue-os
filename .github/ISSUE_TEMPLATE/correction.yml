@@ -1,0 +1,53 @@
+name: "Correction terminologique"
+description: "Signaler un terme inadapté dans un contexte précis."
+title: "[Correction terminologique] "
+body:
+  - type: markdown
+    attributes:
+      value: "Ce signalement sera public. Excluez les données personnelles, les secrets et le contenu des fichiers virtuels."
+  - type: input
+    id: concept
+    attributes:
+      label: "Identifiant du concept"
+      placeholder: "file.save"
+    validations:
+      required: true
+  - type: input
+    id: current
+    attributes:
+      label: "Terme affiché"
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: "Contexte d’affichage"
+      placeholder: "Logiciel, menu et action"
+    validations:
+      required: true
+  - type: input
+    id: proposal
+    attributes:
+      label: "Proposition"
+    validations:
+      required: true
+  - type: textarea
+    id: reason
+    attributes:
+      label: "Justification linguistique"
+      placeholder: "Décrire le sens visé et le problème rencontré."
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: "Source et localisation"
+      placeholder: "Édition, page ou URL"
+    validations:
+      required: false
+  - type: input
+    id: version
+    attributes:
+      label: "Version du logiciel ou commit"
+    validations:
+      required: true

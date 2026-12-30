@@ -1,0 +1,25 @@
+body {
+  margin: 8vh auto;
+  padding: 0 1.25rem;
+  max-width: 36rem;
+  color: #162f42;
+  background: #f7f9fa;
+  font: 1.05rem/1.5 system-ui, sans-serif;
+}
+h1, h2 { margin-bottom: 0; line-height: 1.2; }
+h2 { margin-top: 2rem; font-size: 1.2rem; }
+button {
+  background: white;
+  color: #114f6c;
+  border: 1px solid;
+  border-radius: .25rem;
+  padding: .5rem 1rem;
+  margin: 0 .5rem 1rem 0;
+  font: inherit;
+  cursor: pointer;
+}
+button[aria-pressed=true] { background: #114f6c; color: white; }
+:focus-visible { outline: 3px solid #a84208; outline-offset: 3px; }
+span { display: inline-block; margin-right: 1.5rem; }
+footer { margin-top: 3rem; font-size: .85rem; }
+a { color: #114f6c; }

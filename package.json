@@ -1,0 +1,25 @@
+{
+  "name": "interlingue-os",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "format": "elm-format src --yes",
+    "format:check": "elm-format src --validate",
+    "validate": "node scripts/validate.mjs",
+    "build": "node scripts/build.mjs && elm make src/Main.elm --optimize --output=dist/elm.js",
+    "browser:install": "playwright-core install --only-shell chromium",
+    "test": "npm run build && node --test tests/*.test.mjs",
+    "check": "npm run format:check && npm test"
+  },
+  "devDependencies": {
+    "ajv": "8.21.0",
+    "ajv-formats": "3.0.1",
+    "elm": "0.19.1-6",
+    "elm-format": "0.8.8",
+    "playwright-core": "1.66.1"
+  }
+}

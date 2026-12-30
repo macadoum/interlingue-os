@@ -1,0 +1,45 @@
+name: "Nouveau terme"
+description: "Proposer un concept informatique distinct."
+title: "[Nouveau terme] "
+body:
+  - type: markdown
+    attributes:
+      value: "Ce signalement sera public. Excluez les données personnelles, les secrets et le contenu des fichiers virtuels."
+  - type: input
+    id: domain
+    attributes:
+      label: "Domaine et identifiant suggéré"
+    validations:
+      required: true
+  - type: textarea
+    id: definition
+    attributes:
+      label: "Définition et contexte informatique"
+      placeholder: "Précisez la différence avec les concepts voisins."
+    validations:
+      required: true
+  - type: input
+    id: proposal
+    attributes:
+      label: "Proposition en Occidental-Interlingue"
+    validations:
+      required: true
+  - type: input
+    id: equivalents
+    attributes:
+      label: "Équivalents français et anglais"
+    validations:
+      required: true
+  - type: textarea
+    id: reason
+    attributes:
+      label: "Origine et justification"
+      placeholder: "Attestation, dérivation ou proposition moderne"
+    validations:
+      required: true
+  - type: textarea
+    id: source
+    attributes:
+      label: "Source, localisation et droits connus"
+    validations:
+      required: false

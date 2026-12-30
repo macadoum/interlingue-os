@@ -1,0 +1,15 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["id", "reference", "rights", "usage"],
+    "properties": {
+      "id": { "type": "string", "pattern": "^[a-z][a-z0-9_-]*$" },
+      "reference": { "type": "string", "pattern": "\\S" },
+      "rights": { "type": "string", "pattern": "\\S" },
+      "usage": { "enum": ["reference_only", "redistributable"] }
+    }
+  }
+}

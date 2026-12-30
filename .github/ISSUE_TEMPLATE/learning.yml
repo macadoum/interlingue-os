@@ -1,0 +1,31 @@
+name: "Suggestion pédagogique"
+description: "Proposer une amélioration de l’apprentissage."
+title: "[Suggestion pédagogique] "
+body:
+  - type: markdown
+    attributes:
+      value: "Ce signalement sera public. Excluez les données personnelles, les secrets et le contenu des fichiers virtuels."
+  - type: input
+    id: goal
+    attributes:
+      label: "Objectif linguistique"
+    validations:
+      required: true
+  - type: input
+    id: level
+    attributes:
+      label: "Public ou niveau visé"
+    validations:
+      required: true
+  - type: textarea
+    id: activity
+    attributes:
+      label: "Activité proposée"
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: "Comment vérifier l’acquisition du vocabulaire ?"
+    validations:
+      required: true

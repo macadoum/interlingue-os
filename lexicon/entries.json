@@ -1,0 +1,68 @@
+[
+  {
+    "id": "file.open",
+    "domain": "file",
+    "definition": "Charger un fichier existant dans une application.",
+    "preferred": "Aperter",
+    "variants": [],
+    "partOfSpeech": "verb",
+    "equivalents": {
+      "fr": [
+        "Ouvrir"
+      ],
+      "en": [
+        "Open"
+      ]
+    },
+    "context": "Menu Fichier, avant la sélection du document.",
+    "examples": [],
+    "attestations": [],
+    "rationale": "Libellé provisoire pour le test de chargement, sans évaluation linguistique.",
+    "origin": "modern_proposal",
+    "status": "pending",
+    "revisions": [
+      {
+        "date": "2026-12-30",
+        "note": "Création de la fiche de démonstration."
+      }
+    ],
+    "related": [
+      "file.save"
+    ],
+    "discouraged": [],
+    "demo": true
+  },
+  {
+    "id": "file.save",
+    "domain": "file",
+    "definition": "Écrire les modifications du document dans son fichier courant.",
+    "preferred": "Gardar",
+    "variants": [],
+    "partOfSpeech": "verb",
+    "equivalents": {
+      "fr": [
+        "Enregistrer"
+      ],
+      "en": [
+        "Save"
+      ]
+    },
+    "context": "Menu Fichier, sans changement de nom ni de destination.",
+    "examples": [],
+    "attestations": [],
+    "rationale": "Libellé provisoire pour le test de chargement, sans évaluation linguistique.",
+    "origin": "modern_proposal",
+    "status": "pending",
+    "revisions": [
+      {
+        "date": "2026-12-30",
+        "note": "Création de la fiche de démonstration."
+      }
+    ],
+    "related": [
+      "file.open"
+    ],
+    "discouraged": [],
+    "demo": true
+  }
+]

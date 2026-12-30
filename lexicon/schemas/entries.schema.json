@@ -1,0 +1,84 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "id", "domain", "definition", "preferred", "variants", "partOfSpeech",
+      "equivalents", "context", "examples", "attestations", "rationale",
+      "origin", "status", "revisions", "related", "discouraged", "demo"
+    ],
+    "properties": {
+      "id": { "$ref": "#/definitions/id" },
+      "domain": { "$ref": "#/definitions/text" },
+      "definition": { "$ref": "#/definitions/text" },
+      "preferred": { "$ref": "#/definitions/text" },
+      "variants": { "$ref": "#/definitions/strings" },
+      "partOfSpeech": { "$ref": "#/definitions/text" },
+      "equivalents": {
+        "type": "object",
+        "required": ["en", "fr"],
+        "propertyNames": { "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]+)*$" },
+        "properties": {
+          "fr": { "$ref": "#/definitions/translations" },
+          "en": { "$ref": "#/definitions/translations" }
+        },
+        "additionalProperties": { "$ref": "#/definitions/translations" }
+      },
+      "context": { "$ref": "#/definitions/text" },
+      "examples": { "$ref": "#/definitions/strings" },
+      "attestations": {
+        "type": "array",
+        "uniqueItems": true,
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["sourceId", "locator", "form", "sense"],
+          "properties": {
+            "sourceId": { "$ref": "#/definitions/text" },
+            "locator": { "$ref": "#/definitions/text" },
+            "form": { "$ref": "#/definitions/text" },
+            "sense": { "$ref": "#/definitions/text" }
+          }
+        }
+      },
+      "rationale": { "$ref": "#/definitions/text" },
+      "origin": { "enum": ["attested", "derived", "modern_proposal"] },
+      "status": { "enum": ["pending", "discussed", "validated", "replaced"] },
+      "revisions": {
+        "type": "array",
+        "minItems": 1,
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["date", "note"],
+          "properties": {
+            "date": { "type": "string", "format": "date" },
+            "note": { "$ref": "#/definitions/text" }
+          }
+        }
+      },
+      "related": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/definitions/id" } },
+      "discouraged": { "$ref": "#/definitions/strings" },
+      "demo": { "type": "boolean" }
+    },
+    "allOf": [
+      {
+        "if": { "properties": { "origin": { "const": "attested" } } },
+        "then": { "properties": { "attestations": { "type": "array", "minItems": 1 } } }
+      },
+      {
+        "if": { "properties": { "demo": { "const": true } } },
+        "then": { "properties": { "status": { "const": "pending" } } }
+      }
+    ]
+  },
+  "definitions": {
+    "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$" },
+    "text": { "type": "string", "pattern": "\\S" },
+    "strings": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/definitions/text" } },
+    "translations": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/definitions/text" } }
+  }
+}

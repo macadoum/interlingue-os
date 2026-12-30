@@ -1,0 +1,7 @@
+# Historique
+
+## 0.1.0 — 2026-12-30
+
+- Référentiel JSON autonome, schémas, registre vide et deux concepts de démonstration.
+- Sélection d’un concept dans Elm et lecture des équivalents français et anglais.
+- Construction statique, tests automatiques, formulaires GitHub et documentation des quinze phases.

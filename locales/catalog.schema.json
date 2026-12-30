@@ -1,0 +1,15 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["language", "slogan", "instruction", "notice", "initialConcept", "error"],
+  "properties": {
+    "language": { "const": "ie" },
+    "slogan": { "$ref": "#/definitions/text" },
+    "instruction": { "$ref": "#/definitions/text" },
+    "notice": { "$ref": "#/definitions/text" },
+    "initialConcept": { "$ref": "#/definitions/text" },
+    "error": { "$ref": "#/definitions/text" }
+  },
+  "definitions": { "text": { "type": "string", "pattern": "\\S" } }
+}

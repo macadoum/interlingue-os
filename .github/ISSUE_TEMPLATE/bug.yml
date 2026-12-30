@@ -1,0 +1,37 @@
+name: "Problème technique"
+description: "Décrire un dysfonctionnement reproductible."
+title: "[Problème technique] "
+body:
+  - type: markdown
+    attributes:
+      value: "Ce signalement sera public. Excluez les données personnelles, les secrets et le contenu des fichiers virtuels."
+  - type: input
+    id: version
+    attributes:
+      label: "Version ou commit"
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: "Navigateur et système, sans identifiant personnel"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: "Étapes de reproduction"
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: "Résultat attendu"
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: "Résultat observé"
+    validations:
+      required: true
