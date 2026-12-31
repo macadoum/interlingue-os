@@ -1,0 +1,16 @@
+{
+  "name": "Interlingue OS",
+  "short_name": "Interlingue OS",
+  "lang": "ie",
+  "start_url": "./",
+  "display": "standalone",
+  "theme_color": "#1656bc",
+  "background_color": "#1656bc",
+  "icons": [
+    {
+      "src": "logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

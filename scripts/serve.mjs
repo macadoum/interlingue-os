@@ -2,7 +2,7 @@ import {createServer} from 'node:http'
 import {readFile} from 'node:fs/promises'
 createServer(async(req,res)=>{
   const path=req.url==='/'?'/index.html':req.url
-  const mime={html:'text/html',css:'text/css',js:'text/javascript',svg:'image/svg+xml',txt:'text/plain'}[path.split('.').pop()]
+  const mime={webmanifest:'application/manifest+json',json:'application/json',csv:'text/csv',po:'text/plain',tbx:'application/xml',html:'text/html',css:'text/css',js:'text/javascript',svg:'image/svg+xml',txt:'text/plain'}[path.split('.').pop()]
   try{
     if(!/^\/[\w.-]+$/.test(path)||!mime) throw Error()
     const bytes=await readFile(new URL('../dist'+path,import.meta.url))

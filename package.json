@@ -10,7 +10,7 @@
     "format": "elm-format src --yes",
     "format:check": "elm-format src --validate",
     "validate": "node scripts/validate.mjs",
-    "build": "node scripts/build.mjs && elm make src/Main.elm --optimize --output=dist/elm.js",
+    "build": "node scripts/build.mjs && elm make src/Main.elm --optimize --output=dist/elm.js && node scripts/offline.mjs",
     "browser:install": "playwright-core install --only-shell chromium",
     "test": "npm run build && node --test tests/*.test.mjs",
     "check": "npm run format:check && npm test",

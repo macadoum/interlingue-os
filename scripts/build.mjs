@@ -24,8 +24,15 @@ for (const [k,v] of Object.entries(read('locales/suite.ie.json'))) {
   if(k in ui || !v) throw Error(k)
   ui[k]=v
 }
-const flags = JSON.stringify({ui:Object.entries(ui),terms, slogan:catalog.slogan}).replaceAll('<', '\\u003c')
+import {reference} from './reference.mjs'
+for(const [k,v] of Object.entries(read('locales/learn.ie.json'))){
+  if(k in ui || !v) throw Error(k)
+  ui[k]=v
+}
+const flags = JSON.stringify({ui:Object.entries(ui),terms:reference(terms,entries,sources,ui), slogan:catalog.slogan}).replaceAll('<', '\\u003c')
 cpSync('public', 'dist', { recursive: true })
 copyFileSync('LICENSE', 'dist/LICENSE.txt')
 const template = readFileSync('src/index.html', 'utf8')
-writeFileSync('dist/index.html', template.replace('/*FLAGS*/', () => flags))
+for(const page of ['index','dictionary']){
+  writeFileSync('dist/'+page+'.html', template.replace('/*FLAGS*/',()=>flags).replace('/*PORTAL*/',String(page==='dictionary')))
+}
