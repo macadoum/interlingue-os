@@ -5,6 +5,7 @@
 <title>Interlingue OS</title>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="suite.css">
+<link rel="stylesheet" href="games.css">
 <body>
 <div id="app"></div>
 <script src="elm.js"></script>
@@ -13,7 +14,9 @@ const key = 'interlingue-os.v1'
 let profile = null
 try { profile = JSON.parse(localStorage.getItem(key)) } catch { profile = false }
 const app = Elm.Main.init({node: document.getElementById('app'),
-  flags:{.../*FLAGS*/, profile, w:innerWidth,h:innerHeight}})
+  flags:{.../*FLAGS*/, profile, seed:1+Math.floor(Math.random()*2147483646), w:innerWidth,h:innerHeight}})
+window.addEventListener('blur',()=>app.ports.blurGame.send(null))
+document.addEventListener('visibilitychange',()=>{if(document.hidden) app.ports.blurGame.send(null)})
 app.ports.store.subscribe(data=>{
   try { localStorage.setItem(key,JSON.stringify(data)) }
   catch { app.ports.failed.send(null) }

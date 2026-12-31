@@ -14,7 +14,11 @@ import Html.Keyed as Keyed
 import Json.Decode as D
 import Json.Encode as E
 import Lexicon exposing (Entry)
+import Mines
+import Set
 import Sheet
+import Snake
+import Study
 import Task
 import Time
 import Writer
@@ -24,6 +28,9 @@ port sound : ( String, Int, Int ) -> Cmd msg
 
 
 port store : E.Value -> Cmd msg
+
+
+port blurGame : (() -> msg) -> Sub msg
 
 
 port failed : (() -> msg) -> Sub msg
@@ -38,8 +45,12 @@ type App
     | Extra String
 
 
+gameKeys =
+    String.words "chess freecell mines snake"
+
+
 apps =
-    [ Files, Notes, Calc, Display, Lex ] ++ List.map Extra (String.words "panel web writer sheet mail forum chat calendar media paint reader terminal bin")
+    [ Files, Notes, Calc, Display, Lex ] ++ List.map Extra (String.words "panel web writer sheet mail forum chat calendar media paint reader terminal bin") ++ List.map Extra gameKeys
 
 
 key a =
@@ -105,6 +116,7 @@ type Dialog
     | SaveAs
     | Pick
     | About
+    | Instructions String
     | SaveFor String
     | PickFor String
 
@@ -115,6 +127,11 @@ type alias Model =
     , slogan : String
     , profile : Profile
     , events : List Event
+    , known : Set.Set String
+    , mines : Mines.Model
+    , snake : Snake.Model
+    , chess : Study.Chess
+    , cards : Study.Cards
     , tmp : Fields
     , now : Time.Posix
     , viewport : ( Int, Int )
@@ -150,7 +167,7 @@ type alias Model =
 
 
 type alias Flags =
-    { ui : List (List String), terms : List Entry, slogan : String, profile : D.Value, w : Int, h : Int }
+    { ui : List (List String), terms : List Entry, slogan : String, profile : D.Value, seed : Int, w : Int, h : Int }
 
 
 init : Flags -> ( Model, Cmd Msg )
@@ -192,6 +209,11 @@ init flags =
         , slogan = flags.slogan
         , profile = p
         , events = []
+        , known = Set.empty
+        , mines = Mines.init flags.seed "beginner"
+        , snake = Snake.init flags.seed
+        , chess = Study.Chess 60
+        , cards = Study.deal flags.seed
         , tmp = Dict.empty
         , now = Time.millisToPosix 0
         , viewport = ( flags.w, flags.h )
@@ -250,6 +272,7 @@ type Msg
     | End
     | Resize Int Int
     | Tick Time.Posix
+    | Uncover Int
     | Zone Time.Zone Time.Posix
     | Background
     | StartMenu
@@ -338,8 +361,22 @@ launch a m =
                 let
                     ( width, height ) =
                         case a of
-                            Extra _ ->
-                                ( 790, 552 )
+                            Extra k ->
+                                case k of
+                                    "chess" ->
+                                        ( 766, 586 )
+
+                                    "freecell" ->
+                                        ( 908, 586 )
+
+                                    "mines" ->
+                                        ( 812, 594 )
+
+                                    "snake" ->
+                                        ( 648, 572 )
+
+                                    _ ->
+                                        ( 790, 552 )
 
                             Calc ->
                                 ( 302, 382 )
@@ -562,6 +599,9 @@ change msg m =
         Zone z now ->
             change (Tick now) { m | zone = z }
 
+        Uncover _ ->
+            m
+
         Tick actual ->
             let
                 now =
@@ -572,7 +612,8 @@ change msg m =
             in
             tickExtras actual
                 { m
-                    | now = now
+                    | mines = Mines.update (Mines.Clock (Time.posixToMillis actual)) m.mines
+                    , now = now
                     , clock = pad (Time.toHour m.zone now) ++ ":" ++ pad (Time.toMinute m.zone now)
                     , ttl = max 0 (m.ttl - 1)
                     , toast =
@@ -813,7 +854,7 @@ change msg m =
             { r | query = s }
 
         Choose id ->
-            record Discovered (pick id)
+            discover id (pick id)
 
         Propose s ->
             { m | proposal = s }
@@ -833,14 +874,24 @@ change msg m =
 
 update msg m =
     let
-        n =
+        updated =
             change msg m
+
+        n =
+            if updated.snake.phase == Snake.Moving && (front updated /= Just (Extra "snake") || updated.menu /= Nothing || updated.dialog /= Nothing) then
+                snakeAction Snake.Suspend updated
+
+            else
+                updated
 
         changed =
             m.profile /= n.profile
 
         fx =
             case msg of
+                Uncover i ->
+                    Task.perform (\now -> Run (mineAction (Mines.Open (Time.posixToMillis now) i))) Time.now
+
                 MouseTest b ->
                     Task.perform (ClickTime b) Time.now
 
@@ -890,6 +941,12 @@ point fn =
 subscriptions m =
     Sub.batch
         [ failed (always Error)
+        , blurGame (always (Run (snakeAction Snake.Suspend)))
+        , if m.snake.phase == Snake.Moving then
+            Time.every (Snake.interval m.snake) (always (Run (snakeAction Snake.Step)))
+
+          else
+            Sub.none
         , Time.every 1000 Tick
         , if m.held == "" then
             Sub.none
@@ -902,6 +959,9 @@ subscriptions m =
                 (\k ->
                     if k == "Escape" then
                         Escape
+
+                    else if front m == Just (Extra "snake") && m.dialog == Nothing && m.menu == Nothing && String.startsWith "Arrow" k then
+                        Run (snakeAction (Snake.Turn k))
 
                     else
                         Noop
@@ -1053,7 +1113,7 @@ view m =
             ]
         , case m.menu of
             Just Start ->
-                div [ A.class "startmenu", stop "mousedown" (D.succeed Noop) ] [ box "banner" [ icon "logo", text ("Interlingue OS  ·  " ++ opt "avatar" "★" m ++ " " ++ opt "profile" (t m "guest") m) ], box "programs" (List.map shortcut (List.filter (installed m) apps)), box "base" [ cmd m "about" (Show About), helpButton m ] ]
+                div [ A.class "startmenu", stop "mousedown" (D.succeed Noop) ] [ box "banner" [ icon "logo", text ("Interlingue OS  ·  " ++ opt "avatar" "★" m ++ " " ++ opt "profile" (t m "guest") m) ], box "programs" (List.map shortcut (List.filter (\a -> installed m a && not (List.member (key a) gameKeys)) apps) ++ [ strong [ A.class "gameHeading" ] [ labelText m "games" ] ] ++ List.map shortcut (List.filter (installed m) (List.map Extra gameKeys))), box "base" [ cmd m "about" (Show About), helpButton m ] ]
 
             Just (Context x y id) ->
                 div ([ A.class "context", stop "mousedown" (D.succeed Noop) ] ++ pos (max 0 (min (m.w - 208) x)) (max 0 (min (m.h - 340) y)))
@@ -1386,6 +1446,12 @@ dictionary m =
                     span [ A.class "badge" ] [ text (t m "provisional") ]
                 , p [] [ text (t m "fr" ++ " · "), span [ A.lang "fr" ] [ text e.fr ] ]
                 , p [] [ text (t m "en" ++ " · "), span [ A.lang "en" ] [ text e.en ] ]
+                , case Dict.get ("notion." ++ Lexicon.key e) m.ui of
+                    Nothing ->
+                        blank
+
+                    Just explanation ->
+                        p [] [ text explanation ]
                 , labelView m "proposal" [ textarea [ A.value m.proposal, H.onInput Propose ] [] ]
                 , box "buttons" [ small [] [ text (t m "local") ], btn m "file.save" Submit [ A.disabled (String.trim m.proposal == "") ] [ text (t m "file.save") ] ]
                 ]
@@ -1454,6 +1520,9 @@ dialogView m d =
                 Ask k _ ->
                     ( t m "system.computer", [ p [] [ text (t m k) ] ], True )
 
+                Instructions k ->
+                    ( t m k ++ " · " ++ t m "rulesGame", [ p [] [ labelText m (k ++ "Help") ] ], False )
+
                 About ->
                     ( t m "about", [ h3 [] [ text m.slogan ], p [] [ text (t m "provisional" ++ " · ie") ], a [ A.href "https://github.com/macadoum/interlingue-os", A.target "_blank" ] [ text "Interlingue OS · CC BY-SA 4.0" ], text " · ", a [ A.href "LICENSE.txt", A.target "_blank" ] [ text "MIT" ], text " · ", a [ A.href "THIRD-PARTY.txt", A.target "_blank" ] [ text "Elm" ] ], False )
     in
@@ -1488,7 +1557,12 @@ type Event
     | Configured
     | Downloaded
     | Calculated
-    | Discovered
+    | Discovered String
+    | PieceViewed String
+    | CardViewed Int
+    | MineWin String Int
+    | MineRecord String Int
+    | SnakeRecord Int
 
 
 record e m =
@@ -1497,7 +1571,7 @@ record e m =
 
 tiles =
     Dict.fromList
-        [ ( "panel", ( "⚙", "#2875b3" ) ), ( "web", ( "◎", "#068dbe" ) ), ( "writer", ( "W", "#1251ad" ) ), ( "sheet", ( "Σ", "#0b873f" ) ), ( "mail", ( "✉", "#be7112" ) ), ( "forum", ( "¶", "#8343b3" ) ), ( "chat", ( "…", "#159980" ) ), ( "calendar", ( "31", "#ca3828" ) ), ( "media", ( "▶", "#6c48b8" ) ), ( "paint", ( "✎", "#bd3681" ) ), ( "reader", ( "R", "#bb3434" ) ), ( "terminal", ( ">_", "#132331" ) ), ( "bin", ( "♲", "#488994" ) ) ]
+        [ ( "chess", ( "♞", "#774829" ) ), ( "freecell", ( "♥", "#108455" ) ), ( "mines", ( "✹", "#45506a" ) ), ( "snake", ( "↝", "#225a44" ) ), ( "panel", ( "⚙", "#2875b3" ) ), ( "web", ( "◎", "#068dbe" ) ), ( "writer", ( "W", "#1251ad" ) ), ( "sheet", ( "Σ", "#0b873f" ) ), ( "mail", ( "✉", "#be7112" ) ), ( "forum", ( "¶", "#8343b3" ) ), ( "chat", ( "…", "#159980" ) ), ( "calendar", ( "31", "#ca3828" ) ), ( "media", ( "▶", "#6c48b8" ) ), ( "paint", ( "✎", "#bd3681" ) ), ( "reader", ( "R", "#bb3434" ) ), ( "terminal", ( ">_", "#132331" ) ), ( "bin", ( "♲", "#488994" ) ) ]
 
 
 tmp k m =
@@ -1925,48 +1999,52 @@ closeExtra k m =
 
 
 extraView k m =
-    case k of
-        "bin" ->
-            binView m
+    if List.member k gameKeys then
+        gameView k m
 
-        "calendar" ->
-            calendarView m
+    else
+        case k of
+            "bin" ->
+                binView m
 
-        "media" ->
-            mediaView m
+            "calendar" ->
+                calendarView m
 
-        "paint" ->
-            paintView m
+            "media" ->
+                mediaView m
 
-        "reader" ->
-            readerView m
+            "paint" ->
+                paintView m
 
-        "terminal" ->
-            terminalView m
+            "reader" ->
+                readerView m
 
-        "mail" ->
-            mailView m
+            "terminal" ->
+                terminalView m
 
-        "forum" ->
-            forumView m
+            "mail" ->
+                mailView m
 
-        "chat" ->
-            chatView m
+            "forum" ->
+                forumView m
 
-        "web" ->
-            webView m
+            "chat" ->
+                chatView m
 
-        "writer" ->
-            writerView m
+            "web" ->
+                webView m
 
-        "sheet" ->
-            sheetView m
+            "writer" ->
+                writerView m
 
-        "panel" ->
-            panelView m
+            "sheet" ->
+                sheetView m
 
-        _ ->
-            blank
+            "panel" ->
+                panelView m
+
+            _ ->
+                blank
 
 
 
@@ -4098,3 +4176,381 @@ notesClipboard op m =
                 m
             )
             |> notify "edit.copy"
+
+
+
+-- Ludes
+
+
+discover id m =
+    if Set.member id m.known then
+        m
+
+    else
+        record (Discovered id) { m | known = Set.insert id m.known }
+
+
+lookupGame k m =
+    launch Lex (change (Choose ("desktop." ++ k)) { m | query = t m k })
+
+
+mineAction action m =
+    let
+        g =
+            Mines.update action m.mines
+
+        r =
+            { m | mines = g }
+
+        bestKey =
+            "mines.best." ++ g.level
+
+        best =
+            setting bestKey m
+    in
+    if g.phase == Mines.Won && m.mines.phase /= Mines.Won then
+        let
+            win =
+                record (MineWin g.level g.seconds) (saveData [ ( "mines.last." ++ g.level, num g.seconds ) ] r)
+        in
+        if best == "" || g.seconds < int best then
+            record (MineRecord g.level g.seconds) (saveData [ ( bestKey, num g.seconds ) ] win)
+
+        else
+            win
+
+    else
+        r
+
+
+snakeAction action m =
+    let
+        g =
+            Snake.update action m.snake
+
+        r =
+            { m | snake = g }
+
+        scored =
+            if g.score > m.snake.score || g.phase == Snake.Over && m.snake.phase /= Snake.Over then
+                saveData [ ( "snake.score", num g.score ) ] r
+
+            else
+                r
+    in
+    if g.score > int (setting "snake.best" m) then
+        record (SnakeRecord g.score) (saveData [ ( "snake.best", num g.score ) ] scored)
+
+    else
+        scored
+
+
+gameView k m =
+    let
+        tr =
+            t m
+
+        chess =
+            m.chess.square
+
+        selected =
+            m.cards.selected
+
+        piece =
+            Study.piece chess
+
+        rank =
+            Study.rank selected
+
+        suit =
+            Study.suit selected
+
+        translate lang keyName =
+            List.filter (\e -> Lexicon.key e == keyName) m.terms |> List.head |> Maybe.map lang |> Maybe.withDefault ""
+
+        name lang join =
+            translate lang rank ++ join ++ String.toLower (translate lang suit)
+
+        cardName =
+            tr rank ++ tr "cardOf" ++ String.toLower (tr suit)
+
+        link termKey =
+            act m termKey (lookupGame termKey)
+
+        lesson symbol title french english description keys =
+            box "lesson" [ span [ A.class "badge" ] [ labelText m "provisional" ], div [ A.class "studySymbol" ] [ text symbol ], h2 [] [ text title ], p [ A.lang "fr" ] [ text ("FR · " ++ french) ], p [ A.lang "en" ] [ text ("EN · " ++ english) ], p [] [ text description ], strong [] [ labelText m "lex" ], line (List.map link keys) ]
+
+        pickPiece i =
+            Run (\r -> record (PieceViewed (Study.coord i)) (discover ("desktop." ++ Study.piece i) { r | chess = Study.Chess i }))
+
+        pickCard i =
+            Run
+                (\r ->
+                    let
+                        cards =
+                            r.cards
+                    in
+                    record (CardViewed i) (discover ("desktop." ++ Study.rank i) (discover ("desktop." ++ Study.suit i) { r | cards = { cards | selected = i } }))
+                )
+
+        layout commands words contents status =
+            box "layout"
+                [ bar
+                    (commands
+                        ++ [ Keyed.node "span"
+                                []
+                                [ ( if front m == Just (Extra k) then
+                                        "active"
+
+                                    else
+                                        "idle"
+                                  , select [ A.attribute "aria-label" (tr "vocabulary"), H.onInput (\v -> Run (lookupGame v)) ]
+                                        (option [ A.value "", A.selected True, A.disabled True ] [ labelText m "vocabulary" ]
+                                            :: List.map
+                                                (\v ->
+                                                    option [ A.value v, A.selected False ]
+                                                        [ text
+                                                            (tr v
+                                                                ++ (if v == "checkChess" then
+                                                                        " +"
+
+                                                                    else
+                                                                        ""
+                                                                   )
+                                                            )
+                                                        ]
+                                                )
+                                                words
+                                        )
+                                  )
+                                ]
+                           , cmd m "rulesGame" (Show (Instructions k))
+                           , helpButton m
+                           ]
+                    )
+                , box "playArea" contents
+                , box "status" [ text status ]
+                ]
+    in
+    case k of
+        "chess" ->
+            layout [ link "boardChess", link "piece" ]
+                (String.words "chess king queen rook bishop knight pawn whites blacks square rankChess column diagonal capture checkChess mate castle promotion drawChess moveChess")
+                [ Study.chessboard tr pickPiece chess, lesson (Study.figurine chess) (tr piece) (translate .fr piece) (translate .en piece) (tr (piece ++ "Info")) [ piece, Study.side chess ] ]
+                (Study.coord chess ++ " · " ++ tr (Study.side chess) ++ "   |   " ++ tr "studyOnly")
+
+        "freecell" ->
+            layout [ act m "shuffle" (\r -> { r | cards = Study.deal r.cards.seed }), link "deck" ]
+                (String.words "freecell playingCard deck" ++ Study.ranks ++ Study.suits ++ String.words "suit redCard blackCard column pile freeSlot foundation deal shuffle")
+                [ Study.table tr pickCard m.cards, lesson (Study.symbol selected) cardName (name .fr " de ") (name .en " of ") (tr (Study.colour selected)) [ rank, suit, Study.colour selected ] ]
+                ("52 · " ++ tr "deck" ++ "   |   " ++ tr "cardsOnly")
+
+        "mines" ->
+            let
+                g =
+                    m.mines
+
+                mode =
+                    case g.phase of
+                        Mines.Ready ->
+                            "gameReady"
+
+                        Mines.Playing ->
+                            "gameActive"
+
+                        Mines.Won ->
+                            "victory"
+
+                        Mines.Lost _ ->
+                            "defeat"
+
+                new level =
+                    Run (mineAction (Mines.New level))
+
+                levelButton v =
+                    btn m v (new v) [ A.classList [ ( "chosen", g.level == v ) ] ] [ labelText m v ]
+
+                times label prefix =
+                    strong [ A.title (hint m label) ] [ text (tr label ++ " · " ++ opt (prefix ++ g.level) "—" m ++ " s") ]
+            in
+            layout ([ cmd m "newGame" (new g.level) ] ++ List.map levelButton [ "beginner", "intermediate", "expert" ] ++ [ btn m "flagMine" (Run (mineAction Mines.Toggle)) [ A.classList [ ( "chosen", g.marking ) ] ] [ text ("⚑ " ++ tr "flagMine") ] ])
+                (String.words "mines mine square flagMine reveal timer bestTime beginner intermediate expert victory defeat newGame")
+                [ box "mineWrap" [ mineBoard m mode, line [ times "bestTime" "mines.best.", times "previousScore" "mines.last." ] ] ]
+                (tr mode ++ " · " ++ tr "mineTip")
+
+        _ ->
+            let
+                g =
+                    m.snake
+
+                mode =
+                    case g.phase of
+                        Snake.Ready ->
+                            "startGame"
+
+                        Snake.Moving ->
+                            "pause"
+
+                        Snake.Paused ->
+                            "resumeGame"
+
+                        Snake.Over ->
+                            "defeat"
+
+                        Snake.Full ->
+                            "victory"
+
+                turn ( dir, symbol ) =
+                    button [ H.onClick (Run (snakeAction (Snake.Turn dir))), A.class dir ] [ text symbol ]
+
+                score keyName value =
+                    div [ A.title (hint m keyName) ] [ labelText m keyName, strong [] [ text (num value) ] ]
+            in
+            layout [ act m "newGame" (snakeAction Snake.New), btn m mode (Run (snakeAction Snake.Toggle)) [ A.disabled (List.member g.phase [ Snake.Over, Snake.Full ]) ] [ labelText m mode ] ]
+                (String.words "snake food headSnake tail wall collision score best pause resumeGame startGame newGame victory defeat")
+                [ snakeBoard g
+                , box "snakePanel"
+                    [ score "score" g.score
+                    , score "best" (int (setting "snake.best" m))
+                    , box "pad" (List.map turn [ ( "ArrowUp", "↑" ), ( "ArrowLeft", "←" ), ( "ArrowDown", "↓" ), ( "ArrowRight", "→" ) ])
+                    , strong []
+                        [ labelText m
+                            (if g.phase == Snake.Moving then
+                                "gameActive"
+
+                             else if g.phase == Snake.Paused then
+                                "pause"
+
+                             else
+                                mode
+                            )
+                        ]
+                    ]
+                ]
+                (tr "arrowsGame"
+                    ++ " · "
+                    ++ tr "food"
+                    ++ " +1"
+                    ++ (if g.phase == Snake.Ready then
+                            "   |   " ++ tr "previousScore" ++ " · " ++ opt "snake.score" "—" m
+
+                        else
+                            ""
+                       )
+                )
+
+
+mineBoard m mode =
+    let
+        g =
+            m.mines
+
+        lost =
+            case g.phase of
+                Mines.Lost _ ->
+                    True
+
+                _ ->
+                    False
+
+        counterLed k n =
+            span [ A.title (hint m k) ] [ text (String.padLeft 3 '0' (num n)) ]
+
+        tile i =
+            let
+                seen =
+                    Set.member i g.seen
+
+                marked =
+                    Set.member i g.flags
+
+                bomb =
+                    Set.member i g.bombs
+
+                n =
+                    if seen then
+                        Mines.count g i
+
+                    else
+                        0
+
+                glyph =
+                    if lost && bomb then
+                        "✹"
+
+                    else if lost && marked then
+                        "×"
+
+                    else if marked then
+                        "⚑"
+
+                    else if n > 0 then
+                        num n
+
+                    else
+                        ""
+
+                label =
+                    if marked || g.marking then
+                        "flagMine"
+
+                    else if lost && bomb then
+                        "mine"
+
+                    else
+                        "reveal"
+            in
+            button [ A.classList [ ( "tile", True ), ( "seen", seen || lost && bomb ), ( "boom", g.phase == Mines.Lost i ), ( "marked", marked ), ( "n" ++ num n, True ) ], A.title (hint m label), A.attribute "aria-label" (t m label ++ " " ++ num (i + 1) ++ " " ++ glyph), H.onClick (Uncover i), H.custom "contextmenu" (D.succeed { message = Run (mineAction (Mines.Mark i)), stopPropagation = True, preventDefault = True }) ] [ text glyph ]
+    in
+    box "mineCase"
+        [ box "counters"
+            [ counterLed "mine" (g.total - Set.size g.flags)
+            , btn m
+                "newGame"
+                (Run (mineAction (Mines.New g.level)))
+                []
+                [ text
+                    (if lost then
+                        "☹"
+
+                     else if mode == "victory" then
+                        "★"
+
+                     else
+                        "☺"
+                    )
+                ]
+            , counterLed "timer" g.seconds
+            ]
+        , div
+            [ A.class ("mineGrid " ++ g.level)
+            , A.style "grid-template-columns" ("repeat(" ++ num g.w ++ ",var(--tile))")
+            ]
+            (List.map tile (Mines.cells g))
+        ]
+
+
+snakeBoard g =
+    let
+        block cls i =
+            div [ A.class cls, A.style "grid-column" (num (1 + modBy Snake.size i)), A.style "grid-row" (num (1 + i // Snake.size)) ] []
+
+        segment n i =
+            block
+                (if n == 0 then
+                    "serpentHead"
+
+                 else
+                    "segment"
+                )
+                i
+    in
+    box "snakeGrid"
+        ((if g.food >= 0 then
+            [ block "fruit" g.food ]
+
+          else
+            []
+         )
+            ++ List.indexedMap segment g.body
+        )

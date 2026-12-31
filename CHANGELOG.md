@@ -1,5 +1,9 @@
 # Historique
 
+## Étape 03
+
+Menu Ludes, deux ateliers de vocabulaire, démineur et serpent avec records locaux. 74 nouvelles fiches provisoires.
+
 ## Étape 02
 
 Panneau de configuration, corbeille, applications bureautiques, navigateur et échanges fictifs, accessoires et 124 nouveaux termes provisoires.

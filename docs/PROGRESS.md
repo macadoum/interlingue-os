@@ -1,6 +1,12 @@
-# Suivi · Étape 02
+# Suivi · Étape 03
 
-**Étape 02 terminée sur la branche `etape-02-applications`. Étape 03 non commencée.**
+**Branche `etape-03-jeux`. Étape 04 non commencée.**
+
+- Start → Ludes à http://127.0.0.1:8071 après compilation. Chac et Liber celluls sont pédagogiques. Dragga-mines et Serpente sont jouables, avec résultats et records dans le profil local.
+- 74 ajouts provisoires dans lexicon/suite.json, dont 18 avec renvoi ponctuel à OcciDict. 274 fiches à relire. Les événements restent en mémoire, sans points de progression.
+- npm run check inclut les parcours Chromium de tests/games.test.mjs. Captures dans test-results/.
+
+## Archives · Étape 02
 
 - Après compilation avec `npm run build`, lancer `npm start` et ouvrir http://127.0.0.1:8071. Le menu Start regroupe les applications. Même profil local que pour le bureau initial.
 - Panneau de configuration, corbeille, navigateur fictif, bureautique, échanges locaux et cinq accessoires. Formats internes .ied, .ies et .iep. Les brouillons et préférences sont locaux. Les documents doivent être enregistrés.
