@@ -2,7 +2,7 @@ module Lexicon exposing (Entry, fold, key, matches)
 
 
 type alias Entry =
-    { id : String, ie : String, fr : String, en : String, status : String, domain : String, context : String, definition : String, variants : String, version : String, proof : List { url : String, label : String } }
+    { id : String, ie : String, fr : String, en : String, status : String, domain : String, context : String, sample : String, definition : String, variants : String, version : String, proof : List { url : String, label : String } }
 
 
 key e =

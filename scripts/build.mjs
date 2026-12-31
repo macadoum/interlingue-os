@@ -17,6 +17,7 @@ for (const item of read('lexicon/suite.json')) {
   const key=id.slice(8)
   if(!id.startsWith('desktop.') || !ie || !fr || !en || status!=='pending' || key in ui || terms.some(t=>t.id===id)) throw Error(id)
   if(item.source && !sources.some(source=>source.id===item.source.sourceId)) throw Error(id)
+  if(item.domain && (!item.definition || !item.context || !item.sample)) throw Error(id)
   ui[key]=ie
   terms.push(item)
 }
@@ -29,6 +30,7 @@ for(const [k,v] of Object.entries(read('locales/learn.ie.json'))){
   if(k in ui || !v) throw Error(k)
   ui[k]=v
 }
+for(const t of terms) if(t.sample && !ui['domain.'+t.domain]) throw Error(t.id)
 const flags = JSON.stringify({ui:Object.entries(ui),terms:reference(terms,entries,sources,ui), slogan:catalog.slogan}).replaceAll('<', '\\u003c')
 cpSync('public', 'dist', { recursive: true })
 copyFileSync('LICENSE', 'dist/LICENSE.txt')
