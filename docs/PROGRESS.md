@@ -1,4 +1,13 @@
-# Suivi · Étape 01
+# Suivi · Étape 02
+
+**Étape 02 terminée sur la branche `etape-02-applications`. Étape 03 non commencée.**
+
+- Après compilation avec `npm run build`, lancer `npm start` et ouvrir http://127.0.0.1:8071. Le menu Start regroupe les applications. Même profil local que pour le bureau initial.
+- Panneau de configuration, corbeille, navigateur fictif, bureautique, échanges locaux et cinq accessoires. Formats internes .ied, .ies et .iep. Les brouillons et préférences sont locaux. Les documents doivent être enregistrés.
+- 124 ajouts provisoires dans lexicon/suite.json, dont sept avec repères dans le cache. Total de 200 entrées en attente de relecture. Interface complémentaire dans locales/suite.ie.json.
+- Les sept types d’événements métier restent en mémoire, sans points ni missions. Contrôle avec `npm run check` et les parcours Chromium de tests/suite.test.mjs.
+
+## Archives · Étape 01
 
 **Bureau virtuel livré localement. Étape 02 non commencée.** Le [plan en quatre étapes](ROADMAP.md) remplace les anciennes phases. Le nom de branche historique reste inchangé. Aucune publication.
 
@@ -8,7 +17,7 @@
 - Contrôle avec `npm run check` et captures Chromium dans test-results/.
 
 ## Archives de la recherche antérieure
-# État réel · 31 décembre 2026
+### État réel · 31 décembre 2026
 
 **Recherche de phase 02 terminée, relecture humaine en attente. Phase 03 non commencée.** Dépôt [macadoum/interlingue-os](https://github.com/macadoum/interlingue-os). Vérifier [Actions](https://github.com/macadoum/interlingue-os/actions) pour la révision considérée.
 

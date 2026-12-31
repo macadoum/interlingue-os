@@ -7,6 +7,10 @@
 3. La construction combine les fiches avec les ajouts provisoires de `lexicon/desktop.json` et les chaînes de `locales/desktop.ie.json`. Le navigateur lance Elm avec les données et le profil local. Deux ports couvrent la sauvegarde dans localStorage et les erreurs. Aucun réseau requis.
 4. Main.elm coordonne les fenêtres et les cinq applications. Files.elm, Calc.elm et Lexicon.elm isolent les opérations réutilisables. CSS et SVG restent dans public/.
 
+## Étape 02
+
+Le champ facultatif data du profil v1 contient préférences et collections locales. Les états de travail et les 40 derniers événements restent en mémoire. Data.elm encode les collections, Writer.elm gère les plages de style et Sheet.elm évalue les formules sans exécution de code. Les documents structurés portent un en-tête IEOS/2. Le port audio commande uniquement les sons locaux. Les ajouts provisoires et leur traduction sont lus à la construction depuis lexicon/suite.json et locales/suite.ie.json.
+
 ## Orientations pour les extensions
 
 - Le modèle racine coordonnera fenêtres, fichiers et corbeille virtuels, presse-papiers, préférences système et graphiques, lexique, apprentissage, expérience, succès, records, sauvegardes et missions actives.

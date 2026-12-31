@@ -4,7 +4,7 @@
 
 Un référentiel libre de concepts informatiques en **Occidental-Interlingue** (`ie`), utilisable indépendamment de la simulation de bureau. Projet autonome associé à Cosmoglottism.
 
-Le bureau Elm propose un explorateur, un bloc-notes, une calculatrice, les réglages graphiques et un dictionnaire trilingue provisoire. Les données restent dans le navigateur.
+Le bureau Elm en Interlingue réunit un panneau de configuration, des outils bureautiques, un navigateur fictif, des échanges simulés et un dictionnaire de 200 termes provisoires. Les données restent dans le navigateur. Ouvrir **Start** pour la liste complète.
 
 ## Démarrer
 

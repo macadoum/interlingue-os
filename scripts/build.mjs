@@ -1,7 +1,7 @@
 import { copyFileSync, cpSync, readFileSync, writeFileSync } from 'node:fs'
 import { load, validate } from './data.mjs'
 
-const { entries, catalog } = validate(load())
+const { entries, catalog, sources } = validate(load())
 const read = file => JSON.parse(readFileSync(file, 'utf8'))
 const ui = read('locales/desktop.ie.json')
 const terms = entries.map(({id,preferred,equivalents,status}) =>
@@ -16,10 +16,14 @@ for (const item of read('lexicon/suite.json')) {
   const {id,ie,fr,en,status}=item
   const key=id.slice(8)
   if(!id.startsWith('desktop.') || !ie || !fr || !en || status!=='pending' || key in ui || terms.some(t=>t.id===id)) throw Error(id)
+  if(item.source && !sources.some(source=>source.id===item.source.sourceId)) throw Error(id)
   ui[key]=ie
   terms.push(item)
 }
-Object.assign(ui,read('locales/suite.ie.json'))
+for (const [k,v] of Object.entries(read('locales/suite.ie.json'))) {
+  if(k in ui || !v) throw Error(k)
+  ui[k]=v
+}
 const flags = JSON.stringify({ui:Object.entries(ui),terms, slogan:catalog.slogan}).replaceAll('<', '\\u003c')
 cpSync('public', 'dist', { recursive: true })
 copyFileSync('LICENSE', 'dist/LICENSE.txt')

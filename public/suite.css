@@ -48,3 +48,15 @@
 .desktop{margin:auto}body{background:#1d2737}
 @media(max-height:520px){.shortcuts button{gap:0}.shortcuts .glyph{font-size:16px}}
 @media(max-width:650px){.tasks .glyph{display:inline-grid}}
+.panel .preview{width:192px;height:104px}
+.panel .pageBody>h2{margin-top:0}
+.panel .pageBody>.line:has(button:last-child:nth-child(2)){justify-content:flex-end}
+.panel .pageBody label{margin:6px 0}
+.suite .pageBody>button:not(.item),.suite .card>button{background:linear-gradient(white,#e4e0d4);border:1px solid #8794a2}
+.suite .pageBody>button:hover:not(.item){box-shadow:inset 0 0 0 2px orange}
+.desktop .suite .toolbar{max-height:140px;overflow:auto}
+.web .side .item{white-space:normal;overflow-wrap:anywhere}
+.web .toolbar .line button:first-child{max-width:176px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.window .content{min-height:0}
+@media(min-width:900px){.panel .side{width:190px}}
+@container(max-width:500px){.desktop .suite .toolbar{max-height:100px}.panel .preview{height:92px}}

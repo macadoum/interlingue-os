@@ -23,6 +23,13 @@ dimension k doc =
                 "16"
             )
         |> int
+        |> clamp 1
+            (if k == "cols" then
+                26
+
+             else
+                80
+            )
 
 
 valid doc x y =
@@ -62,7 +69,7 @@ tokens s =
 
 evaluate doc cell =
     let
-        resolve seen ref =
+        resolve budget seen ref =
             let
                 raw =
                     String.trim (get ref doc)
@@ -70,7 +77,7 @@ evaluate doc cell =
                 ( x, y ) =
                     coords ref
             in
-            if Set.member ref seen || Set.size seen > 24 || not (valid doc x y) || address x y /= ref then
+            if budget < 1 || Set.member ref seen || Set.size seen > 24 || not (valid doc x y) || address x y /= ref then
                 Nothing
 
             else if String.startsWith "=" raw then
@@ -82,7 +89,7 @@ evaluate doc cell =
                     Nothing
 
                 else
-                    case expression (reference (Set.insert ref seen)) input of
+                    case expression (reference (budget // max 1 (List.length (List.filter (\tok -> String.any Char.isAlpha tok) input))) (Set.insert ref seen)) input of
                         Just ( v, [] ) ->
                             if isInfinite v || isNaN v then
                                 Nothing
@@ -99,7 +106,7 @@ evaluate doc cell =
             else
                 String.toFloat raw
 
-        reference seen name args =
+        reference budget seen name args =
             if List.member name [ "SUM", "SUMMA", "AVERAGE", "MEDIE" ] then
                 case args of
                     "(" :: start :: ":" :: end :: ")" :: rest ->
@@ -121,7 +128,7 @@ evaluate doc cell =
                                 List.filter (\k -> get k doc /= "") refs
 
                             values =
-                                List.filterMap (resolve seen) filled
+                                List.filterMap (resolve (budget // max 1 (List.length filled)) seen) filled
                         in
                         if refs == [] || List.length filled /= List.length values then
                             Nothing
@@ -139,10 +146,10 @@ evaluate doc cell =
                         Nothing
 
             else
-                Maybe.map (\v -> ( v, args )) (resolve seen name)
+                Maybe.map (\v -> ( v, args )) (resolve budget seen name)
     in
     if String.startsWith "=" (String.trim (get cell doc)) then
-        case resolve Set.empty cell of
+        case resolve 8192 Set.empty cell of
             Nothing ->
                 "#ERR"
 

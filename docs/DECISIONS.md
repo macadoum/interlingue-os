@@ -1,5 +1,9 @@
 # Décisions durables
 
+## Étape 02
+
+Conserver le profil local v1. Le navigateur et les échanges sont entièrement simulés. Les pièces jointes conservent une copie du document au moment de la sélection.
+
 ## Étape 01 · Version locale
 
 Plan en quatre étapes. Le profil interlingue-os.v1 reste local au navigateur. Les propositions et le vocabulaire provisoire du bureau restent séparés des fiches de recherche.

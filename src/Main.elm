@@ -217,7 +217,7 @@ init flags =
         , clock = ""
         , zone = Time.utc
         , folder =
-            if F.get 1 p.files == Nothing then
+            if Maybe.map .body (F.get 1 p.files) /= Just Nothing then
                 0
 
             else
@@ -326,43 +326,47 @@ raise w m =
 
 
 launch a m =
-    case window m a of
-        Just w ->
-            raise w m
+    if not (installed m a) then
+        notify "missing" { m | menu = Nothing }
 
-        Nothing ->
-            let
-                ( width, height ) =
-                    case a of
-                        Extra _ ->
-                            ( 790, 552 )
+    else
+        case window m a of
+            Just w ->
+                raise w m
 
-                        Calc ->
-                            ( 302, 382 )
+            Nothing ->
+                let
+                    ( width, height ) =
+                        case a of
+                            Extra _ ->
+                                ( 790, 552 )
 
-                        Lex ->
-                            ( 685, 454 )
+                            Calc ->
+                                ( 302, 382 )
 
-                        Display ->
-                            ( 456, 464 )
+                            Lex ->
+                                ( 685, 454 )
 
-                        Files ->
-                            ( 670, 430 )
+                            Display ->
+                                ( 456, 464 )
 
-                        Notes ->
-                            ( 566, 398 )
+                            Files ->
+                                ( 670, 430 )
 
-                n =
-                    List.length m.wins
+                            Notes ->
+                                ( 566, 398 )
 
-                x =
-                    if a == Calc then
-                        m.w - width - 56
+                    n =
+                        modBy 7 (List.length m.wins)
 
-                    else
-                        (m.w - width) // 2 + 28 * n
-            in
-            raise (fit m (Win a x ((m.h - height) // 2 + 24 * n) width height False False)) m
+                    x =
+                        if a == Calc then
+                            m.w - width - 56
+
+                        else
+                            (m.w - width) // 2 + 28 * n
+                in
+                raise (fit m (Win a x ((m.h - height) // 2 + 24 * n) width height False False)) m
 
 
 notify k m =
@@ -387,11 +391,15 @@ ask d m =
                 _ ->
                     ""
         , target =
-            if d == SaveAs then
-                Maybe.withDefault m.folder (m.doc |> Maybe.andThen (\id -> F.get id m.profile.files) |> Maybe.map .parent)
+            case d of
+                SaveFor k ->
+                    Maybe.withDefault m.folder (Maybe.map .parent (F.get (docId k m) m.profile.files))
 
-            else
-                m.folder
+                SaveAs ->
+                    Maybe.withDefault m.folder (m.doc |> Maybe.andThen (\id -> F.get id m.profile.files) |> Maybe.map .parent)
+
+                _ ->
+                    m.folder
         , warning = ""
     }
 
@@ -1040,7 +1048,7 @@ view m =
                     ]
                     [ text "?" ]
                 , text "IE"
-                , strong [] [ text m.clock ]
+                , strong [ A.title (localDate m) ] [ text m.clock ]
                 ]
             ]
         , case m.menu of
@@ -1048,7 +1056,7 @@ view m =
                 div [ A.class "startmenu", stop "mousedown" (D.succeed Noop) ] [ box "banner" [ icon "logo", text ("Interlingue OS  ·  " ++ opt "avatar" "★" m ++ " " ++ opt "profile" (t m "guest") m) ], box "programs" (List.map shortcut (List.filter (installed m) apps)), box "base" [ cmd m "about" (Show About), helpButton m ] ]
 
             Just (Context x y id) ->
-                div ([ A.class "context", stop "mousedown" (D.succeed Noop) ] ++ pos (max 0 (min (m.w - 208) x)) (max 0 (min (m.h - 310) y)))
+                div ([ A.class "context", stop "mousedown" (D.succeed Noop) ] ++ pos (max 0 (min (m.w - 208) x)) (max 0 (min (m.h - 340) y)))
                     (case id of
                         Nothing ->
                             [ cmd m "files" (Launch Files), cmd m "notes" (Launch Notes), cmd m "display" (Launch Display), helpButton m, cmd m "about" (Show About) ]
@@ -1248,7 +1256,7 @@ explorer m =
                 :: List.concatMap (\f -> tree (depth + 1) f.id f.name) (List.filter (\f -> f.body == Nothing) (F.children id fs))
 
         row f =
-            button [ A.classList [ ( "chosen", m.selected == f.id ), ( "cut", m.clip == Just ( True, f.id ) ) ], H.onClick (Select f.id), H.onDoubleClick (Open f.id), popup (Just f.id), A.title (count m f) ]
+            button [ A.classList [ ( "chosen", m.selected == f.id ), ( "cut", m.clip == Just ( True, f.id ) ) ], H.onClick (Select f.id), H.onDoubleClick (Open f.id), popup (Just f.id), A.title (f.name ++ " · " ++ count m f) ]
                 [ icon
                     (if f.body == Nothing then
                         "folder"
@@ -1863,7 +1871,11 @@ saveNamed k name m =
 saveDoc k m =
     case F.get (docId k m) m.profile.files of
         Just f ->
-            writeDoc k f m
+            if kind f == "text" && k == "writer" then
+                ask (Ask "replace" (Run (writeDoc k f))) m
+
+            else
+                writeDoc k f m
 
         Nothing ->
             ask (SaveFor k) m
@@ -2416,7 +2428,24 @@ currentTab m =
 
 
 siteUrl s =
-    "ie://" ++ s ++ ".ie"
+    "ie://"
+        ++ (case s of
+                "library" ->
+                    "biblioteca"
+
+                "portal" ->
+                    "portale"
+
+                "shop" ->
+                    "butica"
+
+                "lex" ->
+                    "dictionarium"
+
+                _ ->
+                    s
+           )
+        ++ ".ie"
 
 
 switchTab i xs m =
@@ -2438,7 +2467,25 @@ navigate action value m =
             unpackList (get "forward" tab)
 
         clean =
-            String.trim value |> String.replace "ie://" "" |> String.replace ".ie" ""
+            let
+                address =
+                    String.trim value |> String.toLower |> String.replace "ie://" "" |> String.replace ".ie" ""
+            in
+            case address of
+                "biblioteca" ->
+                    "library"
+
+                "portale" ->
+                    "portal"
+
+                "butica" ->
+                    "shop"
+
+                "dictionarium" ->
+                    "lex"
+
+                _ ->
+                    address
 
         ( url, prev, nxt ) =
             case action of

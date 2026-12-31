@@ -1,5 +1,9 @@
 # Historique
 
+## Étape 02
+
+Panneau de configuration, corbeille, applications bureautiques, navigateur et échanges fictifs, accessoires et 124 nouveaux termes provisoires.
+
 ## Étape 01 · Version locale
 
 Bureau Elm et cinq applications, thème CSS et SVG, profil local, dictionnaire provisoire et aide au survol.
