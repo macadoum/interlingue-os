@@ -176,8 +176,12 @@ for(const type of ['pointerdown','keydown','focusout','scroll'])document.addEven
 window.addEventListener('blur',dismissTip)
 document.addEventListener('click',e=>{
   for(const menu of document.querySelectorAll('.wordMenus details[open]')){
-    if(e.target.closest('summary')!==menu.firstElementChild)menu.open=false
+    if(!menu.contains(e.target))menu.open=false
   }
+},true)
+document.addEventListener('click',e=>{
+  const menu=e.target.closest('.wordDrop')?.parentElement
+  if(menu)menu.open=false
 })
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape')for(const menu of document.querySelectorAll('.wordMenus details[open]'))menu.open=false

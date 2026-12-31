@@ -3697,7 +3697,7 @@ writerView m =
                 |> put [ ( "selection", offsets ), ( "typingStyle", pack pending ) ]
 
         choose k values =
-            select [ A.attribute "data-term" k, A.attribute "data-tip" (tip m k), A.attribute "aria-label" (t m k), H.onInput (\v -> Run (fmt k v)) ] (List.map (\v -> option [ A.selected (v == fallback (at 0 values) (get k currentStyle)), A.value v ] [ text v ]) values)
+            select [ A.attribute "data-term" k, A.attribute "data-tip" (tip m k), A.attribute "aria-label" (t m k), stop "input" (D.map (\v -> Run (fmt k v)) H.targetValue) ] (List.map (\v -> option [ A.selected (v == fallback (at 0 values) (get k currentStyle)), A.value v ] [ text v ]) values)
 
         copy cut r =
             if a == b then
@@ -3783,7 +3783,7 @@ writerView m =
                 , A.classList [ ( "chosen", active ) ]
                 , A.disabled disabled
                 , keepFocus
-                , H.onClick msg
+                , stop "click" (D.succeed msg)
                 ]
                 [ span [ A.attribute "aria-hidden" "true" ] [ text glyph ] ]
 
