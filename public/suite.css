@@ -1,9 +1,9 @@
 .programs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));background:linear-gradient(90deg,white 50%,#dcecff 50%)}
 .startmenu{width:min(494px,100%)}.programs button{font-size:13px;padding:5px;gap:7px}.programs img,.programs .glyph{width:32px;height:32px}
-.glyph{display:inline-grid;place-items:center;vertical-align:middle;background:linear-gradient(145deg,#fff9,#fff0 60%),var(--tile);border:1px solid #fff9;border-radius:20%;color:white;text-shadow:1px 1px 2px #1236;font:bold 15px Georgia;flex:none;width:21px;height:21px;box-shadow:inset 0 -2px 3px #0004,0 1px 2px #1237}
+.glyph{display:inline-grid;place-items:center;vertical-align:middle;background-image:linear-gradient(145deg,#fff9,#fff0 60%);border:1px solid #fff9;border-radius:20%;color:white;text-shadow:1px 1px 2px #1236;font:bold 15px Georgia;flex:none;width:21px;height:21px;box-shadow:inset 0 -2px 3px #0004,0 1px 2px #1237}
 .programs .glyph{font-size:21px}.shortcuts .glyph{width:47px;height:47px;font-size:30px}
 .shortcuts{max-width:230px}.tasks button{overflow:hidden}
-.suite{display:flex;flex-direction:column;flex:1;min-height:0;min-width:0;font-size:var(--text,14px)}
+.suite{display:flex;flex-direction:column;flex:1;min-height:0;min-width:0;font-size:inherit}
 .suite button,.picker button,.plus{font-size:inherit}
 .suite button:hover:not(:disabled){color:#152642}
 .suite .toolbar,.suite .address{flex-wrap:wrap;font-size:inherit}
@@ -22,7 +22,7 @@
 .panel .settings{padding:0}.panel .preview{max-width:100%}.suite .card{padding:10px;background:#eef5ff;border:1px solid #bccfe8;border-radius:5px;margin:6px 0;white-space:pre-wrap}
 .flat .title,.flat .bar,.flat .banner{background:var(--rim)}.flat .window{border-radius:1px}
 .desktop.focusRing :focus{outline:3px solid orange;outline-offset:-3px}
-.desktop .content,.desktop .toolbar,.desktop .status,.desktop .address,.desktop .title,.desktop .shortcuts button,.desktop .programs button{font-size:var(--text)}
+.desktop .content,.desktop .toolbar,.desktop .status,.desktop .address,.desktop .title,.desktop .shortcuts button,.desktop .programs button{font-size:inherit}
 .testarea{position:relative;height:130px;background:#e7f2ff;overflow:hidden;border:1px solid #7d96b0;cursor:none}
 .keypad{display:flex;flex-wrap:wrap;justify-content:center;gap:2px}.keypad button{padding:6px;min-width:8%;background:linear-gradient(#fff,#dadbe2);border:1px solid #abb}
 @container(max-width:520px){.suite .side{width:100%;height:auto;max-height:105px;border-bottom:1px solid #a2b3d5}.side button{width:auto;display:inline-flex}.suite .split{flex-direction:column}.suite .toolbar{max-height:108px;overflow:auto}}
@@ -33,3 +33,18 @@
 .workpage textarea{font:16px/1.6 Georgia}.writer .toolbar input{max-width:145px}.writer input[type=color],.sheet input[type=color]{padding:1px;width:32px}
 .grid{flex:1;overflow:auto;background:white}.plot{height:20px;background:linear-gradient(#69baff,#1265c6);border-radius:1px}.sheet output{padding:3px 8px;max-width:30%;overflow:auto}
 @container(max-width:500px){.workpage{flex-direction:column}.workpage textarea,.paperDoc{width:100%;min-height:130px}}
+.terminal pre{margin:0;padding:16px;flex:1;background:#0d1521;color:#c4fbcf;white-space:pre-wrap;overflow:auto;user-select:text;font:15px/1.5 Consolas,monospace}
+.month{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;gap:3px}.month strong{color:var(--rim);padding:6px}.month button{background:#edf4ff;padding:10px 0}
+.canvasWrap{flex:1;overflow:auto;background:#a5afbe;padding:10px}
+.canvas{background:#fff;cursor:crosshair;position:relative;width:700px;height:340px;overflow:hidden;box-shadow:2px 2px 4px #2335}
+.canvas>div{position:absolute;pointer-events:none}
+.player{background:linear-gradient(145deg,#193657,#10223c);text-align:center;padding:18px;color:#cbddee}.player h2{color:white}
+.disc{display:inline-block;width:124px;height:124px;border-radius:50%;background:radial-gradient(circle,#172b46 10%,#eee 11% 18%,transparent 19%),conic-gradient(#548a9b,#fff,#a391fc,#fff,#88eabc,#548a9b)}
+.spinning{animation:rotate 3s linear infinite}@keyframes rotate{to{transform:rotate(360deg)}}
+.reader label,.paint label{margin:6px}.reader input[type=search],.reader .toolbar input{max-width:145px}.forum textarea,.mail textarea{min-height:145px}.forum .pageBody>input{width:100%;margin-bottom:8px}.mail .item{flex-wrap:wrap}
+.title .glyph{flex:none;margin-right:4px}.listing .glyph{width:44px;height:44px;font-size:26px}.tasks .glyph{flex:none}
+.desktop .shortcuts{display:grid;grid-template-rows:repeat(5,minmax(0,1fr));grid-auto-flow:column;max-height:calc(100% - 60px);height:min(540px,100%);align-items:start}
+.shortcuts button{width:105px;min-height:0;font-size:min(14px,2.1vh)!important}.shortcuts img,.shortcuts .glyph{height:min(47px,7vh);width:min(47px,7vh)}
+.desktop{margin:auto}body{background:#1d2737}
+@media(max-height:520px){.shortcuts button{gap:0}.shortcuts .glyph{font-size:16px}}
+@media(max-width:650px){.tasks .glyph{display:inline-grid}}

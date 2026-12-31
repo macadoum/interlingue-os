@@ -1,6 +1,7 @@
 port module Main exposing (main)
 
 import Browser
+import Browser.Dom
 import Browser.Events as Events
 import Calc
 import Data exposing (Fields, at, fallback, flag, get, int, num, pack, packList, replaceAt, set, unpack, unpackList, without)
@@ -109,7 +110,43 @@ type Dialog
 
 
 type alias Model =
-    { ui : Dict String String, terms : List Entry, slogan : String, profile : Profile, events : List Event, tmp : Fields, now : Time.Posix, viewport : ( Int, Int ), held : String, mouse : ( Int, Int ), lastClick : Int, w : Int, h : Int, wins : List Win, drag : Maybe ( Win, ( Int, Int ), Bool ), menu : Maybe Menu, dialog : Maybe Dialog, input : String, target : Int, warning : String, toast : String, ttl : Int, clock : String, zone : Time.Zone, folder : Int, selected : Int, clip : Maybe ( Bool, Int ), doc : Maybe Int, body : String, dirty : Bool, calc : Calc.Model, draft : Pref, query : String, term : String, proposal : String, blocked : Bool }
+    { ui : Dict String String
+    , terms : List Entry
+    , slogan : String
+    , profile : Profile
+    , events : List Event
+    , tmp : Fields
+    , now : Time.Posix
+    , viewport : ( Int, Int )
+    , held : String
+    , mouse : ( Int, Int )
+    , lastClick : Int
+    , w : Int
+    , h : Int
+    , wins : List Win
+    , drag : Maybe ( Win, ( Int, Int ), Bool )
+    , menu : Maybe Menu
+    , dialog : Maybe Dialog
+    , input : String
+    , target : Int
+    , warning : String
+    , toast : String
+    , ttl : Int
+    , clock : String
+    , zone : Time.Zone
+    , folder : Int
+    , selected : Int
+    , clip : Maybe ( Bool, Int )
+    , doc : Maybe Int
+    , body : String
+    , dirty : Bool
+    , calc : Calc.Model
+    , draft : Pref
+    , query : String
+    , term : String
+    , proposal : String
+    , blocked : Bool
+    }
 
 
 type alias Flags =
@@ -246,6 +283,7 @@ type Msg
     | Noop
     | Run (Model -> Model)
     | Tone String
+    | FocusCell String
     | Repeat
     | Hold String
     | MouseTest Bool
@@ -407,6 +445,9 @@ change msg m =
             { m | dialog = Nothing, warning = "" }
     in
     case msg of
+        FocusCell ref ->
+            put [ ( "active", ref ) ] m
+
         Run fn ->
             fn m
 
@@ -795,6 +836,9 @@ update msg m =
                 MouseTest b ->
                     Task.perform (ClickTime b) Time.now
 
+                FocusCell ref ->
+                    Task.attempt (always Noop) (Browser.Dom.focus ("cell-" ++ ref))
+
                 Tone k ->
                     audio k n
 
@@ -888,7 +932,7 @@ box cls =
 icon k =
     case Dict.get k tiles of
         Just ( symbol, color ) ->
-            span [ A.class "glyph", A.style "--tile" color, A.attribute "aria-hidden" "true" ] [ text symbol ]
+            span [ A.class "glyph", A.style "background-color" color, A.attribute "aria-hidden" "true" ] [ text symbol ]
 
         Nothing ->
             img [ A.src (k ++ ".svg"), A.alt "", A.draggable "false" ] []
@@ -969,7 +1013,7 @@ view m =
                    )
             )
         , A.style "filter" ("brightness(" ++ String.fromInt pref.light ++ "%) contrast(" ++ opt "contrast" "100" m ++ "%)")
-        , A.style "--text" (opt "fontSize" "14" m ++ "px")
+        , A.style "font-size" (opt "fontSize" "14" m ++ "px")
         , A.style "width" (px m.w)
         , A.style "height" (px (m.h + 42))
         , H.on "mousedown" (D.succeed Background)
@@ -1121,7 +1165,7 @@ frame m w =
                     dictionary m
 
                 Extra _ ->
-                    box "suite" [ extraView k m ]
+                    div [ A.class "suite", saveShortcut k ] [ extraView k m ]
             ]
         , if w.full then
             blank
@@ -1209,8 +1253,11 @@ explorer m =
                     (if f.body == Nothing then
                         "folder"
 
-                     else
+                     else if kind f == "text" then
                         "notes"
+
+                     else
+                        kind f
                     )
                 , span [] [ text f.name ]
                 ]
@@ -1237,7 +1284,7 @@ explorer m =
 
 editor m =
     box "layout"
-        [ box "toolbar" [ cmd m "new" New, cmd m "file.open" (Show Pick), cmd m "file.save" Save, cmd m "file.save_as" (Show SaveAs) ]
+        [ box "toolbar" [ cmd m "new" New, cmd m "file.open" (Show Pick), cmd m "file.save" Save, cmd m "file.save_as" (Show SaveAs), act m "edit.copy" (notesClipboard "copy"), act m "edit.cut" (notesClipboard "cut"), act m "edit.paste" (notesClipboard "paste") ]
         , textarea
             [ H.preventDefaultOn "keydown"
                 (D.map3
@@ -1258,6 +1305,9 @@ editor m =
                     (D.field "shiftKey" D.bool)
                     (D.field "key" D.string)
                 )
+            , captureNotes "select"
+            , captureNotes "mouseup"
+            , captureNotes "keyup"
             , A.value m.body
             , H.onInput Edit
             , A.spellcheck False
@@ -1534,10 +1584,6 @@ check m k enabled fn =
     labelView m k [ input [ A.type_ "checkbox", A.checked enabled, H.onCheck (fn >> Run) ] [] ]
 
 
-link m k =
-    cmd m k (Launch (Extra k))
-
-
 
 -- The bin stores independent snapshots. Restoring allocates fresh IDs.
 
@@ -1550,7 +1596,7 @@ recycle f original m =
         saved =
             E.encode 0 (E.list F.encode (f :: List.filter (\v -> v.id /= f.id) tree))
     in
-    saveData [ ( "bin", packList (saved :: unpackList (setting "bin" m)) ) ]
+    saveData [ ( "bin", packList (saved :: unpackList (setting "bin" m)) ), ( "downloads", packList (List.filter (\i -> F.get (int i) tree == Nothing) (unpackList (setting "downloads" m))) ) ]
         (List.foldl
             (\k r ->
                 if F.get (int (tmp (k ++ ".id") r)) tree /= Nothing then
@@ -1667,7 +1713,22 @@ docText f =
 
 
 loadDoc k id fields m =
-    put [ ( k ++ ".id", id ), ( k ++ ".dirty", "" ), ( k ++ ".data", pack fields ), ( "undo", "" ), ( "redo", "" ), ( "selection", "" ), ( "preview", "" ), ( "active", "A1" ), ( "paintStart", "" ), ( "page", "0" ) ] m
+    let
+        reset =
+            case k of
+                "writer" ->
+                    [ ( "undo", "" ), ( "redo", "" ), ( "selection", "" ), ( "preview", "" ) ]
+
+                "sheet" ->
+                    [ ( "active", "A1" ) ]
+
+                "paint" ->
+                    [ ( "paintStart", "" ) ]
+
+                _ ->
+                    [ ( "page", "0" ) ]
+    in
+    put (( k ++ ".id", id ) :: ( k ++ ".dirty", "" ) :: ( k ++ ".data", pack fields ) :: reset) m
 
 
 guardDoc k fn m =
@@ -1833,24 +1894,43 @@ closeExtra k m =
         close r =
             remove (Extra k) r
     in
-    case k of
-        "media" ->
-            close (put [ ( "playing", "0" ) ] m)
+    if List.member k [ "writer", "sheet", "paint" ] then
+        guardDoc k (loadDoc k "" Dict.empty >> close) m
 
-        "web" ->
-            close (put [ ( "tabs", "" ), ( "tab", "" ), ( "address", "" ), ( "webPane", "" ) ] m)
+    else
+        case k of
+            "media" ->
+                close (put [ ( "playing", "0" ) ] m)
 
-        "panel" ->
-            close { m | held = "" }
+            "web" ->
+                close (put [ ( "tabs", "" ), ( "tab", "" ), ( "address", "" ), ( "typingAddress", "" ), ( "browser.search", "" ), ( "webPane", "" ) ] m)
 
-        _ ->
-            close m
+            "panel" ->
+                close { m | held = "" }
+
+            _ ->
+                close m
 
 
 extraView k m =
     case k of
         "bin" ->
             binView m
+
+        "calendar" ->
+            calendarView m
+
+        "media" ->
+            mediaView m
+
+        "paint" ->
+            paintView m
+
+        "reader" ->
+            readerView m
+
+        "terminal" ->
+            terminalView m
 
         "mail" ->
             mailView m
@@ -2274,7 +2354,7 @@ panelView m =
                 reset r =
                     put (List.map (\( k, d ) -> ( "draft." ++ k, d )) settings) { r | draft = defaults }
             in
-            [ div [ A.class (val "theme" "classic"), A.style "--text" (val "fontSize" "14" ++ "px"), A.style "filter" ("contrast(" ++ val "contrast" "100" ++ "%)") ] [ visualControls False m ], options "resolution" [ "auto", "800×600", "1024×768" ], options "theme" [ "classic", "flat" ], slider m "contrast" 60 150 (val "contrast" "100") (draft "contrast"), slider m "fontSize" 12 20 (val "fontSize" "14") (draft "fontSize"), line [ act m "settings.reset" reset, act m "settings.apply" (apply >> change Apply) ] ]
+            [ div [ A.class (val "theme" "classic"), A.style "font-size" (val "fontSize" "14" ++ "px"), A.style "filter" ("contrast(" ++ val "contrast" "100" ++ "%)") ] [ visualControls False m ], options "resolution" [ "auto", "800×600", "1024×768" ], options "theme" [ "classic", "flat" ], slider m "contrast" 60 150 (val "contrast" "100") (draft "contrast"), slider m "fontSize" 12 20 (val "fontSize" "14") (draft "fontSize"), line [ act m "settings.reset" reset, act m "settings.apply" (apply >> change Apply) ] ]
 
         content =
             case section of
@@ -2340,7 +2420,7 @@ siteUrl s =
 
 
 switchTab i xs m =
-    put [ ( "tab", num i ), ( "tabs", packList xs ), ( "address", "" ), ( "webPane", "" ) ] m
+    put [ ( "tab", num i ), ( "tabs", packList xs ), ( "address", "" ), ( "typingAddress", "" ), ( "browser.search", "" ), ( "webPane", "" ) ] m
 
 
 navigate action value m =
@@ -2544,14 +2624,14 @@ webView m =
                 )
 
         address =
-            tmpDef "address"
-                (if List.member url sites then
-                    siteUrl url
+            if tmp "typingAddress" m == "1" then
+                tmp "address" m
 
-                 else
-                    url
-                )
-                m
+            else if List.member url sites then
+                siteUrl url
+
+            else
+                url
 
         goto =
             navigate "go" address
@@ -2639,7 +2719,7 @@ webView m =
             , nav "next" "→" (Run (navigate "next" "")) (get "forward" tab /= "" && get "forward" tab /= "[]")
             , nav "browser.reload" "↻" (Run (navigate "reload" "")) True
             , nav "home" "⌂" (Run (go (opt "home" "portal" m))) True
-            , input [ A.value address, A.placeholder (t m "browser.address_bar"), H.onInput (\v -> Run (put [ ( "address", v ) ])) ] []
+            , input [ A.value address, A.placeholder (t m "browser.address_bar"), H.onInput (\v -> Run (put [ ( "address", v ), ( "typingAddress", "1" ) ])) ] []
             , button [ A.type_ "submit" ] [ labelText m "go" ]
             , nav "browser.bookmark"
                 (if marked then
@@ -2794,7 +2874,7 @@ writerView m =
             bar ([ choose "font" [ "Georgia", "Arial", "Consolas", "Verdana" ], choose "fontSize" [ "18", "12", "14", "16", "20", "24", "32", "40" ], input [ A.type_ "color", A.value (fallback "#142642" (get "ink" doc)), H.onInput (\v -> Run (fmt "ink" v)) ] [] ] ++ List.map toggle [ "bold", "italic", "underline", "list" ] ++ [ choose "align" [ "left", "center", "right" ] ])
 
         editorArea =
-            textarea [ A.value body, A.attribute "aria-label" (t m "text"), captureSelection "select", captureSelection "keyup", captureSelection "mouseup", A.property "selectionStart" (E.int a), A.property "selectionEnd" (E.int b), H.onInput (\s -> Run (commit (Writer.revise s doc))) ] []
+            textarea [ A.value body, A.attribute "aria-label" (t m "text"), captureSelection "select", captureSelection "keyup", captureSelection "mouseup", A.property "selectionStart" (E.int a), A.property "selectionEnd" (E.int b), stop "input" (D.map3 (\s i j -> Run (commit (Writer.revise s doc) >> put [ ( "selection", num i ++ ":" ++ num j ) ])) H.targetValue (D.at [ "target", "selectionStart" ] D.int) (D.at [ "target", "selectionEnd" ] D.int)) ] []
     in
     box "layout"
         ([ docBar "writer" m, bar [ act m "preview" (put [ ( "preview", flag (not preview) ) ]), act m "file.print" (put [ ( "preview", "1" ) ] >> notify "printed"), act m "edit.undo" (always (travel "undo" "redo")), act m "edit.redo" (always (travel "redo" "undo")), act m "edit.copy" (copy False), act m "edit.cut" (copy True), act m "edit.paste" (commit (Writer.splice a b (tmp "clipboard" m) doc)) ] ]
@@ -2883,7 +2963,8 @@ sheetView m =
             in
             td [ A.classList [ ( "active", current ) ] ]
                 [ input
-                    [ A.attribute "aria-label" ref
+                    [ A.id ("cell-" ++ ref)
+                    , A.attribute "aria-label" ref
                     , A.value
                         (if current then
                             get ref doc
@@ -2905,7 +2986,7 @@ sheetView m =
                         (D.map
                             (\k ->
                                 if k == "Enter" then
-                                    Run (put [ ( "active", Sheet.address i (modBy (List.length rows) (j + 1)) ) ])
+                                    FocusCell (Sheet.address i (modBy (List.length rows) (j + 1)))
 
                                 else
                                     Noop
@@ -3063,7 +3144,9 @@ mailView m =
                 notify "noAddress" r
 
             else
-                saveData [ ( "letters", packList (letter :: remaining) ) ] r |> switch boxName |> put [ ( "letter", "0" ) ]
+                saveData [ ( "letters", packList (letter :: remaining) ) ] r
+                    |> switch boxName
+                    |> put [ ( "letter", "0" ) ]
                     |> (if sent then
                             record Sent >> notify "sent"
 
@@ -3437,7 +3520,8 @@ chatView m =
                       , packList
                             (lines
                                 ++ [ userName r ++ " · " ++ tmp "chatText" r
-                                   , who ++ " · "
+                                   , who
+                                        ++ " · "
                                         ++ t r
                                             (if modBy 4 (List.length lines) == 0 then
                                                 "response"
@@ -3457,3 +3541,513 @@ chatView m =
             pickButton name (name == who) (Run (put [ ( "contact", name ) ]))
     in
     box "layout" [ shell (h3 [] [ labelText m "contacts" ] :: List.map contact [ "Anna", "Leo", "Eva" ]) (List.map (\s -> card [ text s ]) (List.reverse ((who ++ " · " ++ t m "greeting") :: lines))), Html.form [ A.class "address", H.onSubmit (Run send) ] [ field (t m "mail.message") (tmp "chatText" m) (\v -> put [ ( "chatText", v ) ]), button [ A.type_ "submit" ] [ labelText m "mail.send" ] ], box "status" [ labelText m "sim" ] ]
+
+
+
+-- Smaller accessories
+
+
+calendarView m =
+    let
+        date =
+            tmpDef "day" (dateOf m) m
+
+        month =
+            String.left 7 date
+
+        monthDay i =
+            month ++ "-" ++ pad2 i
+
+        nextMonth =
+            if String.right 2 month == "12" then
+                num (int (String.left 4 month) + 1) ++ "-01-01"
+
+            else
+                String.left 5 month ++ pad2 (int (String.right 2 month) + 1) ++ "-01"
+
+        days =
+            dayNumber nextMonth - dayNumber (monthDay 1)
+
+        gap =
+            modBy 7 (dayNumber (monthDay 1) - dayNumber "2024-01-01")
+
+        agenda =
+            unpackList (setting "agenda" m)
+
+        day i =
+            let
+                d =
+                    monthDay i
+
+                mark =
+                    List.any (\v -> String.startsWith d (get "when" (unpack v))) agenda
+            in
+            pickButton
+                (num i
+                    ++ (if mark then
+                            " •"
+
+                        else
+                            ""
+                       )
+                )
+                (d == date)
+                (Run (put [ ( "day", d ) ]))
+
+        add r =
+            let
+                when =
+                    date ++ " " ++ tmpDef "eventTime" m.clock m
+
+                name =
+                    String.trim (tmp "event" m)
+
+                raw =
+                    pack (Dict.fromList [ ( "when", when ), ( "name", name ), ( "alarm", tmpDef "alarm" "1" r ) ])
+            in
+            if name == "" || date == "" then
+                notify "dateError" r
+
+            else
+                saveData [ ( "agenda", packList (raw :: agenda) ), ( "seen." ++ raw, "" ) ] r |> put [ ( "event", "" ) ] |> notify "saved"
+
+        show i raw =
+            let
+                event =
+                    unpack raw
+            in
+            card
+                [ line
+                    [ button [ H.onClick (Run (put [ ( "day", String.left 10 (get "when" event) ) ])) ] [ text (get "when" event) ]
+                    , strong [] [ text (get "name" event) ]
+                    , if get "alarm" event == "1" then
+                        labelText m "reminder"
+
+                      else
+                        blank
+                    , act m "file.delete" (saveData [ ( "agenda", packList (without i agenda) ) ])
+                    ]
+                ]
+    in
+    pageBody ([ line [ dateInput "day" "date" date, act m "today" (put [ ( "day", dateOf m ) ]), strong [] [ text m.clock ] ], box "month" (List.map (\s -> strong [] [ text s ]) (String.words (t m "days")) ++ List.repeat gap (span [] []) ++ List.map day (List.range 1 days)), line [ entry m "event", dateInput "eventTime" "time" (tmpDef "eventTime" m.clock m), check m "reminder" (tmp "alarm" m /= "0") (\b -> put [ ( "alarm", flag b ) ]), act m "add" add ] ] ++ List.indexedMap show agenda)
+
+
+mediaView m =
+    let
+        playing =
+            tmp "playing" m == "1"
+
+        track =
+            tmpDef "track" "rain" m
+
+        play k =
+            put [ ( "track", k ), ( "progress", "0" ), ( "playing", "0" ) ]
+
+        seek s =
+            put [ ( "progress", s ), ( "seek", num (1 + int (tmp "seek" m)) ) ]
+    in
+    shell (List.map (\k -> pickButton (t m k) (track == k) (Run (play k))) [ "rain", "wind" ])
+        [ box "player" [ div [ A.classList [ ( "disc", True ), ( "spinning", playing ) ] ] [], h2 [] [ labelText m track ], labelText m "audioHint" ]
+        , line
+            [ act m
+                (if playing then
+                    "pause"
+
+                 else
+                    "play"
+                )
+                (put [ ( "playing", flag (not playing) ) ])
+            , text ("0:" ++ pad2 (int (tmp "progress" m)) ++ " / 1:00")
+            ]
+        , slider m "progressBar" 0 59 (tmpDef "progress" "0" m) seek
+        , slider m "volume" 0 100 (opt "volume" "35" m) (\v -> config [ ( "volume", v ) ])
+        , check m "mute" (setting "mute" m == "1") (\b -> config [ ( "mute", flag b ) ])
+        ]
+
+
+readerView m =
+    let
+        doc =
+            docFields "reader" m
+
+        content =
+            get "body" doc
+
+        query =
+            String.toLower (tmp "readerFind" m)
+
+        chunks s =
+            if String.length s <= 240 then
+                [ s ]
+
+            else
+                String.left 240 s :: chunks (String.dropLeft 240 s)
+
+        pages =
+            chunks content
+
+        index =
+            clamp 0 (List.length pages - 1) (int (tmp "page" m))
+
+        jump n =
+            put [ ( "page", num (clamp 0 (List.length pages - 1) n) ) ]
+
+        search r =
+            let
+                ids =
+                    List.indexedMap Tuple.pair pages |> List.filter (\( _, s ) -> String.contains query (String.toLower s)) |> List.map Tuple.first
+            in
+            case List.head (List.filter ((<) index) ids ++ ids) of
+                Nothing ->
+                    notify "none" r
+
+                Just i ->
+                    jump i r
+
+        here =
+            at index pages
+
+        marked =
+            if query == "" then
+                [ text here ]
+
+            else
+                let
+                    indices =
+                        String.indexes query (String.toLower here)
+
+                    len =
+                        String.length query
+
+                    piece a b =
+                        [ mark [] [ text (String.slice a (a + len) here) ], text (String.slice (a + len) b here) ]
+                in
+                text (String.left (Maybe.withDefault (String.length here) (List.head indices)) here) :: List.concat (List.map2 piece indices (List.drop 1 indices ++ [ String.length here ]))
+    in
+    box "layout"
+        [ bar [ cmd m "file.open" (Show (PickFor "reader")), act m "back" (jump (index - 1)), text (t m "page" ++ " " ++ num (index + 1) ++ " / " ++ num (List.length pages)), act m "next" (jump (index + 1)), field (t m "browser.search") (tmp "readerFind" m) (\v -> put [ ( "readerFind", v ) ]), act m "browser.search" search ]
+        , box "workpage"
+            [ div [ A.class "paperDoc", A.style "font-size" (tmpDef "zoom" "20" m ++ "px") ]
+                (if content == "" then
+                    [ labelText m "folderHint" ]
+
+                 else
+                    marked
+                )
+            ]
+        , slider m "zoom" 12 48 (tmpDef "zoom" "20" m) (\v -> put [ ( "zoom", v ) ])
+        ]
+
+
+terminalView m =
+    let
+        fs =
+            m.profile.files
+
+        dir =
+            case F.get (int (tmp "cwd" m)) fs of
+                Just f ->
+                    if f.body == Nothing then
+                        f.id
+
+                    else
+                        0
+
+                Nothing ->
+                    0
+
+        cwd =
+            path m dir
+
+        run r =
+            let
+                raw =
+                    String.trim (tmp "command" m)
+
+                verb =
+                    String.words raw |> List.head |> Maybe.withDefault ""
+
+                arg =
+                    String.dropLeft (String.length verb) raw |> String.trim |> String.replace "\"" ""
+
+                children =
+                    F.children dir fs
+
+                named =
+                    F.named dir arg fs
+
+                ( dest, result ) =
+                    case verb of
+                        "pwd" ->
+                            ( dir, cwd )
+
+                        "ls" ->
+                            ( dir
+                            , String.join "\n"
+                                (List.map
+                                    (\f ->
+                                        f.name
+                                            ++ (if f.body == Nothing then
+                                                    "/"
+
+                                                else
+                                                    ""
+                                               )
+                                    )
+                                    children
+                                )
+                            )
+
+                        "cd" ->
+                            if arg == ".." then
+                                ( Maybe.withDefault 0 (Maybe.map .parent (F.get dir fs)), "" )
+
+                            else if arg == "/" || arg == "" then
+                                ( 0, "" )
+
+                            else
+                                case named of
+                                    Just f ->
+                                        if f.body == Nothing then
+                                            ( f.id, "" )
+
+                                        else
+                                            ( dir, t m "bad" )
+
+                                    Nothing ->
+                                        ( dir, t m "none" )
+
+                        "cat" ->
+                            case named of
+                                Just f ->
+                                    if compatible "reader" f then
+                                        ( dir, docText f )
+
+                                    else
+                                        ( dir, t m "bad" )
+
+                                Nothing ->
+                                    ( dir, t m "none" )
+
+                        _ ->
+                            ( dir, t m "commandHelp" )
+
+                log =
+                    if verb == "clear" then
+                        ""
+
+                    else
+                        cwd ++ " > " ++ raw ++ "\n" ++ result ++ "\n\n" ++ String.left 4000 (tmp "log" m)
+            in
+            put [ ( "command", "" ), ( "log", log ), ( "cwd", num dest ) ] r
+    in
+    box "layout" [ box "status" [ labelText m "commandHelp" ], Html.form [ A.class "address", H.onSubmit (Run run) ] [ strong [] [ text (cwd ++ " >") ], entry m "command", button [ A.type_ "submit" ] [ text "↵" ] ], pre [] [ text (tmp "log" m) ] ]
+
+
+paintView m =
+    let
+        doc =
+            docFields "paint" m
+
+        strokes =
+            unpackList (get "strokes" doc)
+
+        tool =
+            tmpDef "brush" "pencil" m
+
+        color =
+            if tool == "eraser" then
+                "#ffffff"
+
+            else
+                tmpDef "paintColor" "#165ec7" m
+
+        width =
+            if tool == "eraser" then
+                22
+
+            else
+                int (tmpDef "thickness" "5" m)
+
+        pointStr x y =
+            num x ++ " " ++ num y
+
+        stroke origin dest =
+            String.join " " [ tool, color, num width, origin, dest ]
+
+        draw s =
+            let
+                parts =
+                    String.words s
+
+                shape =
+                    at 0 parts
+
+                ink =
+                    at 1 parts
+
+                size =
+                    int (at 2 parts)
+
+                x =
+                    int (at 3 parts)
+
+                y =
+                    int (at 4 parts)
+
+                u =
+                    int (at 5 parts)
+
+                v =
+                    int (at 6 parts)
+
+                dx =
+                    toFloat (u - x)
+
+                dy =
+                    toFloat (v - y)
+
+                length =
+                    sqrt (dx * dx + dy * dy)
+
+                props =
+                    if List.member shape [ "rectangle", "circle" ] then
+                        pos (min x u) (min y v)
+                            ++ [ A.style "width" (px (abs (u - x)))
+                               , A.style "height" (px (abs (v - y)))
+                               , A.style "border" (px size ++ " solid " ++ ink)
+                               , A.style "border-radius"
+                                    (if shape == "circle" then
+                                        "50%"
+
+                                     else
+                                        "0"
+                                    )
+                               ]
+
+                    else
+                        pos x y ++ [ A.style "width" (px (round length + size)), A.style "height" (px size), A.style "background" ink, A.style "margin" (px -(size // 2)), A.style "border-radius" (px size), A.style "transform-origin" (px (size // 2) ++ " 50%"), A.style "transform" ("rotate(" ++ String.fromFloat (atan2 dy dx) ++ "rad)") ]
+            in
+            div props []
+
+        save raw r =
+            editDoc "paint" (Dict.singleton "strokes" (packList raw)) r
+
+        start =
+            tmp "paintStart" m
+
+        end =
+            tmp "paintEnd" m
+
+        free =
+            tool == "pencil" || tool == "eraser"
+
+        handle event =
+            H.on event
+                (D.map2
+                    (\x y ->
+                        Run
+                            (\r ->
+                                let
+                                    p =
+                                        pointStr x y
+
+                                    s =
+                                        tmp "paintStart" r
+
+                                    add =
+                                        save (stroke s p :: unpackList (get "strokes" (docFields "paint" r))) r
+                                in
+                                if event == "mousedown" then
+                                    put [ ( "paintStart", p ), ( "paintEnd", p ) ] r
+
+                                else if s == "" then
+                                    r
+
+                                else if event /= "mousemove" then
+                                    put [ ( "paintStart", "" ), ( "paintEnd", "" ) ] add
+
+                                else if free then
+                                    put [ ( "paintStart", p ), ( "paintEnd", p ) ] add
+
+                                else
+                                    put [ ( "paintEnd", p ) ] r
+                            )
+                    )
+                    (D.field "offsetX" D.int)
+                    (D.field "offsetY" D.int)
+                )
+
+        choice k =
+            pickButton (t m k) (tool == k) (Run (put [ ( "brush", k ) ]))
+    in
+    box "layout"
+        [ docBar "paint" m
+        , bar (List.map choice [ "pencil", "line", "rectangle", "circle", "eraser" ] ++ [ input [ A.type_ "color", A.value (tmpDef "paintColor" "#165ec7" m), H.onInput (\v -> Run (put [ ( "paintColor", v ) ])) ] [], act m "edit.undo" (save (List.drop 1 strokes)), act m "clear" (save []) ])
+        , box "canvasWrap"
+            [ div [ A.class "canvas", handle "mousedown", handle "mousemove", handle "mouseup", handle "mouseleave" ]
+                (List.map draw (List.reverse strokes)
+                    ++ [ if start == "" then
+                            blank
+
+                         else
+                            draw (stroke start end)
+                       ]
+                )
+            ]
+        , slider m "size" 1 16 (num width) (\v -> put [ ( "thickness", v ) ])
+        ]
+
+
+saveShortcut k =
+    H.preventDefaultOn "keydown"
+        (D.map3
+            (\ctrl shift keyName ->
+                if ctrl && String.toLower keyName == "s" && List.member k [ "writer", "sheet", "paint" ] then
+                    ( if shift then
+                        Show (SaveFor k)
+
+                      else
+                        Run (saveDoc k)
+                    , True
+                    )
+
+                else
+                    ( Noop, False )
+            )
+            (D.field "ctrlKey" D.bool)
+            (D.field "shiftKey" D.bool)
+            (D.field "key" D.string)
+        )
+
+
+captureNotes event =
+    H.on event (D.map2 (\a b -> Run (put [ ( "na", num a ), ( "nb", num b ) ])) (D.at [ "target", "selectionStart" ] D.int) (D.at [ "target", "selectionEnd" ] D.int))
+
+
+notesClipboard op m =
+    let
+        a =
+            int (tmp "na" m)
+
+        b =
+            int (tmp "nb" m)
+
+        insert value =
+            change (Edit (String.left a m.body ++ value ++ String.dropLeft b m.body)) m |> put [ ( "na", num (a + String.length value) ), ( "nb", num (a + String.length value) ) ]
+    in
+    if op == "paste" then
+        insert (tmp "clipboard" m)
+
+    else if a == b then
+        notify "bad" m
+
+    else
+        put [ ( "clipboard", String.slice a b m.body ) ]
+            (if op == "cut" then
+                insert ""
+
+             else
+                m
+            )
+            |> notify "edit.copy"
