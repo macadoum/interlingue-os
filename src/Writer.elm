@@ -137,7 +137,8 @@ render doc =
 
         cuts =
             List.sort
-                (0 :: String.length body
+                (0
+                    :: String.length body
                     :: List.concatMap
                         (\mark ->
                             let

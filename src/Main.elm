@@ -1852,6 +1852,15 @@ extraView k m =
         "bin" ->
             binView m
 
+        "mail" ->
+            mailView m
+
+        "forum" ->
+            forumView m
+
+        "chat" ->
+            chatView m
+
         "web" ->
             webView m
 
@@ -2601,7 +2610,8 @@ webView m =
                                             (\k ->
                                                 String.contains (String.toLower url)
                                                     (String.toLower
-                                                        (t m k ++ " "
+                                                        (t m k
+                                                            ++ " "
                                                             ++ t m
                                                                 (if k == "library" then
                                                                     "storyDoc"
@@ -2980,3 +2990,470 @@ sheetView m =
             box "grid" [ table [] [ thead [] [ tr [] (th [] [] :: List.map (\i -> th [] [ text (String.left 1 (Sheet.address i 0)) ]) cols) ], tbody [] (List.map row rows) ] ]
         , box "status" [ labelText m "formulaHint" ]
         ]
+
+
+
+-- Messages are local snapshots. An attachment keeps its original bytes.
+
+
+userName m =
+    opt "avatar" "★" m ++ " " ++ opt "profile" (t m "guest") m
+
+
+mailItems m =
+    let
+        sample from to subject body =
+            pack (Dict.fromList [ ( "box", "inbox" ), ( "from", from ), ( "recipient", to ), ( "subject", t m subject ), ( "body", t m body ) ])
+    in
+    if setting "letters" m == "" then
+        [ sample "Anna <anna@club.ie>" "yo@club.ie,leo@club.ie" "invite" "inviteBody", sample "Leo <leo@club.ie>" "yo@club.ie" "introSubject" "mailIntro" ]
+
+    else
+        unpackList (setting "letters" m)
+
+
+mailView m =
+    let
+        letters =
+            mailItems m
+
+        section =
+            tmpDef "mailFolder" "inbox" m
+
+        active =
+            int (tmpDef "letter" "-1" m)
+
+        selected =
+            unpack (at active letters)
+
+        folders =
+            [ "inbox", "sent", "mail.draft", "bin" ]
+
+        switch k =
+            put [ ( "mailFolder", k ), ( "letter", "-1" ), ( "writing", "" ) ]
+
+        tab k =
+            pickButton (t m k) (section == k) (Run (switch k))
+
+        reset draftId to subject body attach =
+            put [ ( "writing", "1" ), ( "draftId", draftId ), ( "recipient", to ), ( "subject", subject ), ( "mail.message", body ), ( "attach", attach ) ]
+
+        save boxName r =
+            let
+                to =
+                    String.trim (tmp "recipient" r)
+
+                subject =
+                    String.trim (tmp "subject" r)
+
+                letter =
+                    pack (Dict.fromList [ ( "box", boxName ), ( "from", "yo@club.ie" ), ( "recipient", to ), ( "subject", subject ), ( "body", tmp "mail.message" r ), ( "attach", tmp "attach" r ) ])
+
+                remaining =
+                    if tmp "draftId" r == "" then
+                        letters
+
+                    else
+                        without (int (tmp "draftId" r)) letters
+
+                sent =
+                    boxName == "sent"
+            in
+            if sent && (to == "" || subject == "") then
+                notify "noAddress" r
+
+            else
+                saveData [ ( "letters", packList (letter :: remaining) ) ] r |> switch boxName |> put [ ( "letter", "0" ) ]
+                    |> (if sent then
+                            record Sent >> notify "sent"
+
+                        else
+                            notify "savedDraft"
+                       )
+
+        move k =
+            saveData
+                [ ( "letters"
+                  , packList
+                        (if k == "" then
+                            without active letters
+
+                         else
+                            replaceAt active (pack (Dict.insert "box" k selected)) letters
+                        )
+                  )
+                ]
+                >> switch section
+
+        item i raw =
+            let
+                letter =
+                    unpack raw
+
+                destination =
+                    get "recipient" letter
+
+                subject =
+                    get "subject" letter
+
+                action =
+                    if section == "mail.draft" then
+                        reset (num i) destination subject (get "body" letter) (get "attach" letter)
+
+                    else
+                        put [ ( "letter", num i ), ( "writing", "" ) ]
+            in
+            if get "box" letter == section then
+                Just
+                    (button [ A.classList [ ( "item", True ), ( "chosen", i == active ) ], H.onClick (Run action) ]
+                        [ icon "mail"
+                        , strong [] [ text (fallback (t m "mail.draft") subject) ]
+                        , text
+                            (if section == "sent" then
+                                destination
+
+                             else
+                                get "from" letter
+                            )
+                        ]
+                    )
+
+            else
+                Nothing
+
+        items =
+            List.filterMap identity (List.indexedMap item letters)
+
+        editPane =
+            [ labelView m "recipient" [ entry m "recipient" ]
+            , labelView m "subject" [ entry m "subject" ]
+            , area m "mail.message"
+            , line
+                [ cmd m "attach" (Show (PickFor "mail"))
+                , text (get "name" (unpack (tmp "attach" m)))
+                , if tmp "attach" m == "" then
+                    blank
+
+                  else
+                    act m "file.delete" (put [ ( "attach", "" ) ])
+                ]
+            , line [ act m "mail.send" (save "sent"), act m "mail.draft" (save "mail.draft"), act m "dialog.cancel" (switch section) ]
+            ]
+
+        attachment =
+            unpack (get "attach" selected)
+
+        reply all forward =
+            let
+                from =
+                    get "from" selected
+
+                others =
+                    String.split "," (get "recipient" selected) |> List.map String.trim |> List.filter ((/=) "yo@club.ie")
+
+                to =
+                    if forward then
+                        ""
+
+                    else if all then
+                        String.join ", " (from :: others)
+
+                    else
+                        from
+            in
+            reset ""
+                to
+                ((if forward then
+                    "→ "
+
+                  else
+                    "↩ "
+                 )
+                    ++ get "subject" selected
+                )
+                ("\n\n> " ++ String.replace "\n" "\n> " (get "body" selected))
+                (if forward then
+                    get "attach" selected
+
+                 else
+                    ""
+                )
+
+        detail =
+            if active < 0 then
+                []
+
+            else
+                [ card
+                    [ h3 [] [ text (get "subject" selected) ]
+                    , text (get "from" selected ++ " → " ++ get "recipient" selected)
+                    , p [] [ text (get "body" selected) ]
+                    , if Dict.isEmpty attachment then
+                        blank
+
+                      else
+                        line [ labelText m "mail.attachment", text (get "name" attachment), act m "browser.download" (addFile (get "name" attachment) (get "raw" attachment) >> record Downloaded) ]
+                    , if section == "bin" then
+                        line
+                            [ act m
+                                "file.restore"
+                                (move
+                                    (if get "from" selected == "yo@club.ie" then
+                                        "sent"
+
+                                     else
+                                        "inbox"
+                                    )
+                                )
+                            , cmd m "file.delete" (Show (Ask "removal" (Run (move ""))))
+                            ]
+
+                      else
+                        line [ act m "mail.reply" (reply False False), act m "replyAll" (reply True False), act m "mail.forward" (reply False True), act m "file.delete" (move "bin") ]
+                    ]
+                ]
+    in
+    box "layout"
+        [ bar [ act m "compose" (reset "" "" "" "" "") ]
+        , shell (List.map tab folders)
+            (if tmp "writing" m == "1" then
+                editPane
+
+             else if List.isEmpty items then
+                [ labelText m "noMail" ]
+
+             else
+                items ++ detail
+            )
+        , box "status" [ labelText m "sim" ]
+        ]
+
+
+forumPosts m =
+    let
+        sample id parent topic body author =
+            pack
+                (Dict.fromList
+                    [ ( "id", id )
+                    , ( "parent", parent )
+                    , ( "topic", t m topic )
+                    , ( "category"
+                      , if id == "3" then
+                            "discussion"
+
+                        else
+                            "learn"
+                      )
+                    , ( "body", t m body )
+                    , ( "by", author )
+                    ]
+                )
+    in
+    if setting "posts" m == "" then
+        [ sample "1" "" "topicTitle" "topicBody" "Anna", sample "2" "1" "" "topicReply" "Leo", sample "3" "" "forum" "forumIntro" "Leo" ]
+
+    else
+        unpackList (setting "posts" m)
+
+
+forumView m =
+    let
+        posts =
+            List.map unpack (forumPosts m)
+
+        section =
+            tmpDef "category" "learn" m
+
+        current =
+            tmp "topicId" m
+
+        changeSection k =
+            put [ ( "category", k ), ( "topicId", "" ), ( "composePost", "" ) ]
+
+        tab k =
+            pickButton (t m k) (section == k) (Run (changeSection k))
+
+        choose id =
+            put [ ( "topicId", id ), ( "composePost", "" ) ]
+
+        compose id title body =
+            put [ ( "composePost", "1" ), ( "editId", id ), ( "topic", title ), ( "post", body ), ( "postPreview", "" ) ]
+
+        root id =
+            List.filter (\v -> get "id" v == id) posts |> List.head |> Maybe.withDefault Dict.empty
+
+        topicRow v =
+            button [ A.class "item", H.onClick (Run (choose (get "id" v))) ] [ icon "forum", strong [] [ text (get "topic" v) ], text (get "by" v) ]
+
+        author v =
+            if get "own" v == "1" then
+                userName m
+
+            else
+                get "by" v
+
+        savePosts xs =
+            saveData [ ( "posts", packList (List.map pack xs) ) ]
+
+        publish r =
+            let
+                editing =
+                    tmp "editId" r
+
+                id =
+                    if editing == "" then
+                        num (1 + List.foldl (\v n -> max n (int (get "id" v))) 0 posts)
+
+                    else
+                        editing
+
+                parent =
+                    if editing == "" then
+                        current
+
+                    else
+                        get "parent" (root editing)
+
+                body =
+                    String.trim (tmp "post" r)
+
+                title =
+                    String.trim (tmp "topic" r)
+
+                post =
+                    Dict.fromList [ ( "id", id ), ( "parent", parent ), ( "topic", title ), ( "body", body ), ( "category", section ), ( "own", "1" ) ]
+
+                result =
+                    if editing == "" then
+                        posts ++ [ post ]
+
+                    else
+                        List.map
+                            (\v ->
+                                if get "id" v == id then
+                                    post
+
+                                else
+                                    v
+                            )
+                            posts
+            in
+            if body == "" || (parent == "" && title == "") then
+                notify "bad" r
+
+            else
+                savePosts result r |> choose (fallback id parent) |> record Sent |> notify "saved"
+
+        postView v =
+            let
+                id =
+                    get "id" v
+
+                body =
+                    get "body" v
+
+                removePost =
+                    savePosts (List.filter (\p -> get "id" p /= id && get "parent" p /= id) posts) >> choose (get "parent" v)
+            in
+            card
+                [ strong [] [ text (author v) ]
+                , p [] [ text body ]
+                , line
+                    ([ act m "quote" (compose "" "" ("> " ++ body ++ "\n\n")) ]
+                        ++ (if get "own" v == "1" then
+                                [ act m "edit" (compose id (get "topic" v) body), cmd m "file.delete" (Show (Ask "removal" (Run removePost))) ]
+
+                            else
+                                []
+                           )
+                    )
+                ]
+
+        writing =
+            tmp "composePost" m == "1"
+
+        profile =
+            section == "profile"
+
+        postsHere =
+            List.filter (\v -> get "parent" v == "" && get "category" v == section) posts
+
+        thread =
+            List.filter (\v -> get "id" v == current || get "parent" v == current) posts
+
+        content =
+            if profile then
+                [ h2 [] [ text (userName m) ], act m "settings.preferences" (put [ ( "panel", "profile" ) ] >> launch (Extra "panel")), check m "latest" (setting "latest" m == "1") (\b -> config [ ( "latest", flag b ) ]), h3 [] [ labelText m "userPost" ] ] ++ List.map (\v -> button [ A.class "item", H.onClick (Run (changeSection (get "category" v) >> choose (fallback (get "id" v) (get "parent" v)))) ] [ text (get "body" v) ]) (List.filter (\v -> get "own" v == "1") posts)
+
+            else if writing then
+                [ if current == "" || tmp "editId" m == current then
+                    entry m "topic"
+
+                  else
+                    blank
+                , area m "post"
+                , line [ act m "preview" (put [ ( "postPreview", "1" ) ]), act m "publish" publish, act m "dialog.cancel" (choose current) ]
+                , if tmp "postPreview" m == "1" then
+                    card [ strong [] [ text (userName m ++ " · " ++ tmp "topic" m) ], p [] [ text (tmp "post" m) ] ]
+
+                  else
+                    blank
+                ]
+
+            else if current == "" then
+                act m "newTopic" (compose "" "" "")
+                    :: List.map topicRow
+                        (if setting "latest" m == "1" then
+                            List.reverse postsHere
+
+                         else
+                            postsHere
+                        )
+
+            else
+                [ line [ act m "back" (choose ""), act m "mail.reply" (compose "" "" "") ], h2 [] [ text (get "topic" (root current)) ] ] ++ List.map postView thread
+    in
+    box "layout" [ shell (List.map tab [ "learn", "discussion", "profile" ]) content, box "status" [ labelText m "sim" ] ]
+
+
+chatView m =
+    let
+        who =
+            tmpDef "contact" "Anna" m
+
+        id =
+            "chat." ++ who
+
+        lines =
+            unpackList (setting id m)
+
+        send r =
+            if String.trim (tmp "chatText" r) == "" then
+                r
+
+            else
+                saveData
+                    [ ( id
+                      , packList
+                            (lines
+                                ++ [ userName r ++ " · " ++ tmp "chatText" r
+                                   , who ++ " · "
+                                        ++ t r
+                                            (if modBy 4 (List.length lines) == 0 then
+                                                "response"
+
+                                             else
+                                                "thanks"
+                                            )
+                                   ]
+                            )
+                      )
+                    ]
+                    r
+                    |> put [ ( "chatText", "" ) ]
+                    |> record Sent
+
+        contact name =
+            pickButton name (name == who) (Run (put [ ( "contact", name ) ]))
+    in
+    box "layout" [ shell (h3 [] [ labelText m "contacts" ] :: List.map contact [ "Anna", "Leo", "Eva" ]) (List.map (\s -> card [ text s ]) (List.reverse ((who ++ " · " ++ t m "greeting") :: lines))), Html.form [ A.class "address", H.onSubmit (Run send) ] [ field (t m "mail.message") (tmp "chatText" m) (\v -> put [ ( "chatText", v ) ]), button [ A.type_ "submit" ] [ labelText m "mail.send" ] ], box "status" [ labelText m "sim" ] ]

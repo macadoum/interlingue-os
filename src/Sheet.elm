@@ -282,7 +282,9 @@ shift axis index delta doc =
                 Dict.insert (String.join ":" (first :: List.drop 1 name)) (revise v) acc
     in
     if
-        new < 1 || new
+        new
+            < 1
+            || new
             > (if axis == "cols" then
                 26
 
