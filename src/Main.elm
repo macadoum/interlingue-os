@@ -63,7 +63,7 @@ gameKeys =
 
 
 apps =
-    [ Files, Notes, Calc, Display, Lex ] ++ List.map Extra (String.words "academy panel web writer sheet mail forum chat calendar media paint reader terminal bin") ++ List.map Extra gameKeys
+    [ Files, Notes, Calc, Display, Lex ] ++ List.map Extra (String.words "academy lab panel web writer sheet mail forum chat calendar media paint reader terminal bin") ++ List.map Extra gameKeys
 
 
 key a =
@@ -403,6 +403,9 @@ launch a m =
                         case a of
                             Extra k ->
                                 case k of
+                                    "writer" ->
+                                        ( 904, 674 )
+
                                     "academy" ->
                                         ( 820, 628 )
 
@@ -1111,8 +1114,12 @@ hint m k =
         t m k
 
 
+tip m k =
+    String.join "\n" (List.filter ((/=) "") [ hint m k, get ("tip." ++ k) m.ui ])
+
+
 btn m k action attrs content =
-    button ([ A.attribute "data-term" k, A.title (hint m k), A.attribute "aria-label" (t m k), H.onClick action ] ++ attrs) content
+    button ([ A.attribute "data-term" k, A.attribute "data-tip" (tip m k), A.attribute "aria-label" (t m k), H.onClick action ] ++ attrs) content
 
 
 cmd m k action =
@@ -1304,7 +1311,18 @@ frame m w =
             btn m label msg [ A.class label, stop "mousedown" (D.succeed Noop), stop "dblclick" (D.succeed Noop) ] [ text glyph ]
 
         title =
-            if a == Notes then
+            if a == Extra "writer" then
+                (if tmp "writer.dirty" m == "1" then
+                    "* "
+
+                 else
+                    ""
+                )
+                    ++ docName "writer" m
+                    ++ " — "
+                    ++ t m "writer"
+
+            else if a == Notes then
                 (if m.dirty then
                     "* "
 
@@ -1729,13 +1747,35 @@ dictionary m =
                     ]
                 , small [] [ text (e.id ++ " · " ++ tr ("domain." ++ e.domain) ++ " · " ++ e.version) ]
                 , if show then
-                    div [] [ p [] [ text (tr "fr" ++ " · "), span [ A.lang "fr" ] [ text e.fr ] ], p [] [ text (tr "en" ++ " · "), span [ A.lang "en" ] [ text e.en ] ], p [] [ text e.definition ], p [] [ text e.context ] ]
+                    div []
+                        [ p [] [ text (tr "fr" ++ " · "), span [ A.lang "fr" ] [ text e.fr ] ]
+                        , p [] [ text (tr "en" ++ " · "), span [ A.lang "en" ] [ text e.en ] ]
+                        , p [] [ text e.definition ]
+                        , if e.sample == "" then
+                            p [] [ text e.context ]
+
+                          else
+                            blank
+                        ]
 
                   else if aid m == "aid2" then
                     act m "revealHelp" (put [ ( "reveal", e.id ) ])
 
                   else
                     blank
+                , if e.sample == "" then
+                    blank
+
+                  else
+                    box "lexSample"
+                        [ strong [] [ text e.sample ]
+                        , p [] [ text e.context ]
+                        , if m.portal then
+                            blank
+
+                          else
+                            act m "lab" (put [ ( "labDomain", e.domain ), ( "labTerm", e.id ) ] >> launch (Extra "lab"))
+                        ]
                 , if e.variants == "" then
                     blank
 
@@ -1774,7 +1814,7 @@ dictionary m =
             blank
 
           else
-            box "lexStats" [ stats m, a [ A.href "dictionary.html", A.target "_blank" ] [ labelText m "portalLink" ] ]
+            box "lexStats" [ stats m, cmd m "lab" (Launch (Extra "lab")), a [ A.href "dictionary.html", A.target "_blank" ] [ labelText m "portalLink" ] ]
         , if List.any (\e -> e.id == m.term) results then
             button [ A.class "skipTerm", H.onClick (FocusTerm m.term) ] [ labelText m "moreInfo" ]
 
@@ -1807,6 +1847,40 @@ portalView m =
 
 cosmetics m =
     String.join " " (List.filter (\k -> setting k m == "1") (List.map (\i -> "reward" ++ num i) (List.range 1 6)))
+
+
+labView m =
+    let
+        domain =
+            tmpDef "labDomain" "hardware" m
+
+        entries =
+            List.filter (\e -> e.domain == domain && e.sample /= "") m.terms
+
+        active =
+            List.filter (\e -> e.id == tmp "labTerm" m) entries |> List.head
+
+        tab d =
+            pickButton (t m ("domain." ++ d)) (d == domain) (Run (put [ ( "labDomain", d ), ( "labTerm", "" ) ]))
+
+        row e =
+            btn m (Lexicon.key e) (Run (put [ ( "labTerm", e.id ) ] >> discover e.id)) [ A.classList [ ( "chosen", Just e == active ) ] ] [ text e.ie, strong [] [ text e.sample ] ]
+
+        panel e =
+            box "lexSample"
+                [ h2 [] [ text e.ie ]
+                , strong [] [ text e.sample ]
+                , p [] [ text e.context ]
+                , if aid m == "aid1" then
+                    p [] [ text (e.fr ++ " · " ++ e.en) ]
+
+                  else
+                    blank
+                , act m "lex" (lookupGame (Lexicon.key e))
+                ]
+    in
+    shell (List.map tab (String.words "hardware devices system file network browser security dev office ui"))
+        [ h2 [] [ labelText m ("domain." ++ domain) ], p [] [ labelText m "labHint" ], box "labGrid" [ box "labRows" (List.map row entries), Maybe.map panel active |> Maybe.withDefault (List.head entries |> Maybe.map panel |> Maybe.withDefault blank) ] ]
 
 
 academy m =
@@ -2199,7 +2273,7 @@ whenStep yes k =
 
 tiles =
     Dict.fromList
-        [ ( "academy", ( "✦", "#137369" ) ), ( "chess", ( "♞", "#774829" ) ), ( "freecell", ( "♥", "#108455" ) ), ( "mines", ( "✹", "#45506a" ) ), ( "snake", ( "↝", "#225a44" ) ), ( "panel", ( "⚙", "#2875b3" ) ), ( "web", ( "◎", "#068dbe" ) ), ( "writer", ( "W", "#1251ad" ) ), ( "sheet", ( "Σ", "#0b873f" ) ), ( "mail", ( "✉", "#be7112" ) ), ( "forum", ( "¶", "#8343b3" ) ), ( "chat", ( "…", "#159980" ) ), ( "calendar", ( "31", "#ca3828" ) ), ( "media", ( "▶", "#6c48b8" ) ), ( "paint", ( "✎", "#bd3681" ) ), ( "reader", ( "R", "#bb3434" ) ), ( "terminal", ( ">_", "#132331" ) ), ( "bin", ( "♲", "#488994" ) ) ]
+        [ ( "lab", ( "▦", "#126f95" ) ), ( "academy", ( "✦", "#137369" ) ), ( "chess", ( "♞", "#774829" ) ), ( "freecell", ( "♥", "#108455" ) ), ( "mines", ( "✹", "#45506a" ) ), ( "snake", ( "↝", "#225a44" ) ), ( "panel", ( "⚙", "#2875b3" ) ), ( "web", ( "◎", "#068dbe" ) ), ( "writer", ( "W", "#1251ad" ) ), ( "sheet", ( "Σ", "#0b873f" ) ), ( "mail", ( "✉", "#be7112" ) ), ( "forum", ( "¶", "#8343b3" ) ), ( "chat", ( "…", "#159980" ) ), ( "calendar", ( "31", "#ca3828" ) ), ( "media", ( "▶", "#6c48b8" ) ), ( "paint", ( "✎", "#bd3681" ) ), ( "reader", ( "R", "#bb3434" ) ), ( "terminal", ( ">_", "#132331" ) ), ( "bin", ( "♲", "#488994" ) ) ]
 
 
 tmp k m =
@@ -2452,7 +2526,7 @@ loadDoc k id fields m =
         reset =
             case k of
                 "writer" ->
-                    [ ( "undo", "" ), ( "redo", "" ), ( "selection", "" ), ( "preview", "" ) ]
+                    [ ( "undo", "" ), ( "redo", "" ), ( "selection", "" ), ( "preview", "" ), ( "writerFind", "" ), ( "typingStyle", "" ) ]
 
                 "sheet" ->
                     [ ( "active", "A1" ) ]
@@ -2658,6 +2732,9 @@ extraView k m =
 
     else
         case k of
+            "lab" ->
+                labView m
+
             "academy" ->
                 academy m
 
@@ -3570,10 +3647,6 @@ selection m =
     ( int (at 0 parts), int (at 1 parts) )
 
 
-captureSelection event =
-    H.on event (D.map2 (\a b -> Run (put [ ( "selection", num a ++ ":" ++ num b ) ])) (D.at [ "target", "selectionStart" ] D.int) (D.at [ "target", "selectionEnd" ] D.int))
-
-
 writerView m =
     let
         doc =
@@ -3595,7 +3668,7 @@ writerView m =
             packList (List.take 35 (current :: history k))
 
         commit data r =
-            editDoc "writer" data r |> put [ ( "undo", push "undo" ), ( "redo", "" ), ( "selection", "" ) ]
+            editDoc "writer" data r |> put [ ( "undo", push "undo" ), ( "redo", "" ), ( "selection", "" ), ( "typingStyle", "" ) ]
 
         travel k target =
             case history k of
@@ -3603,16 +3676,28 @@ writerView m =
                     m
 
                 raw :: xs ->
-                    editDoc "writer" (unpack raw) m |> put [ ( k, packList xs ), ( target, push target ), ( "selection", "" ) ]
+                    editDoc "writer" (unpack raw) m |> put [ ( k, packList xs ), ( target, push target ), ( "selection", "" ), ( "typingStyle", "" ) ]
+
+        pending =
+            unpack (tmp "typingStyle" m)
 
         fmt k v =
-            commit (Writer.format ( a, b ) k v doc) >> put [ ( "selection", tmp "selection" m ) ]
+            if a == b && (not (List.member k [ "list", "align" ]) || (a == String.length body && (body == "" || String.endsWith "\n" body))) then
+                put [ ( "typingStyle", pack (Dict.insert k v pending) ) ]
 
-        toggle k =
-            pickButton (t m k) (get k doc == "1") (Run (fmt k (flag (get k doc /= "1"))))
+            else
+                commit (Writer.format ( a, b ) k v doc) >> put [ ( "selection", tmp "selection" m ) ]
+
+        changed s offsets r =
+            let
+                cursor =
+                    at 0 (String.split ":" offsets) |> int
+            in
+            commit (Writer.revise pending cursor s (docFields "writer" r)) r
+                |> put [ ( "selection", offsets ), ( "typingStyle", pack pending ) ]
 
         choose k values =
-            select [ A.title (t m k), H.onInput (\v -> Run (fmt k v)) ] (List.map (\v -> option [ A.selected (v == fallback (at 0 values) (get k doc)), A.value v ] [ labelText m v ]) values)
+            select [ A.attribute "data-term" k, A.attribute "data-tip" (tip m k), A.attribute "aria-label" (t m k), H.onInput (\v -> Run (fmt k v)) ] (List.map (\v -> option [ A.selected (v == fallback (at 0 values) (get k currentStyle)), A.value v ] [ text v ]) values)
 
         copy cut r =
             if a == b then
@@ -3667,39 +3752,227 @@ writerView m =
         preview =
             tmp "preview" m == "1"
 
+        scale =
+            int (tmpDef "writerZoom" "100" m)
+
+        zoom n =
+            put [ ( "writerZoom", num (clamp 60 160 (scale + n)) ) ]
+
+        showFind =
+            tmp "writerFind" m == "1"
+
+        toggleFind =
+            put [ ( "writerFind", flag (not showFind) ) ]
+
+        keepFocus =
+            H.preventDefaultOn "mousedown" (D.succeed ( Noop, True ))
+
+        tool k glyph hot active msg disabled =
+            button
+                [ A.attribute "data-term" k
+                , A.attribute "aria-label" (t m k)
+                , A.attribute "data-tip"
+                    (tip m k
+                        ++ (if hot == "" then
+                                ""
+
+                            else
+                                "\n" ++ hot
+                           )
+                    )
+                , A.classList [ ( "chosen", active ) ]
+                , A.disabled disabled
+                , keepFocus
+                , H.onClick msg
+                ]
+                [ span [ A.attribute "aria-hidden" "true" ] [ text glyph ] ]
+
+        action k glyph hot msg =
+            tool k glyph hot False msg False
+
+        group =
+            box "toolGroup"
+
+        menu label items =
+            details [] [ summary [ A.attribute "data-term" label ] [ labelText m label ], box "wordDrop" (List.map (\( k, msg ) -> cmd m k msg) items) ]
+
+        menus =
+            box "wordMenus"
+                [ menu "file.file" [ ( "new", Run (guardDoc "writer" (loadDoc "writer" "" Dict.empty)) ), ( "file.open", Show (PickFor "writer") ), ( "file.save", Run (saveDoc "writer") ), ( "file.save_as", Show (SaveFor "writer") ), ( "file.print", Run (put [ ( "preview", "1" ) ] >> notify "printed") ), ( "file.close", Close (Extra "writer") ) ]
+                , if preview then
+                    blank
+
+                  else
+                    menu "domain.edit"
+                        [ ( "edit.undo", Run (always (travel "undo" "redo")) )
+                        , ( "edit.redo", Run (always (travel "redo" "undo")) )
+                        , ( "edit.cut", Run (copy True) )
+                        , ( "edit.copy", Run (copy False) )
+                        , ( "edit.paste"
+                          , Run
+                                (if tmp "clipboard" m == "" then
+                                    identity
+
+                                 else
+                                    pasteText
+                                )
+                          )
+                        , ( "findPanel", Run toggleFind )
+                        ]
+                , menu "display" [ ( "preview", Run (put [ ( "preview", flag (not preview) ) ]) ), ( "ruler", Run (put [ ( "hideRuler", flag (tmp "hideRuler" m /= "1") ) ]) ), ( "zoomIn", Run (zoom 10) ), ( "zoomOut", Run (zoom -10) ) ]
+                , if preview then
+                    blank
+
+                  else
+                    menu "formatTitle" (List.map (\k -> ( k, Run (flip k) )) [ "bold", "italic", "underline", "strike", "list" ] ++ List.map (\k -> ( k, Run (fmt "align" k) )) [ "left", "center", "right" ])
+                , menu "tools" [ ( "lex", Launch Lex ), ( "lab", Launch (Extra "lab") ), ( "reviewMode", Run startReview ) ]
+                ]
+
+        commands =
+            box "wordTools"
+                [ group [ action "new" "📄" "" (Run (guardDoc "writer" (loadDoc "writer" "" Dict.empty))), action "file.open" "📂" "" (Show (PickFor "writer")), action "file.save" "💾" "Ctrl + S" (Run (saveDoc "writer")), action "file.save_as" "✎" "Ctrl + Shift + S" (Show (SaveFor "writer")) ]
+                , group [ action "file.print" "🖨" "" (Run (put [ ( "preview", "1" ) ] >> notify "printed")), tool "preview" "▤" "" preview (Run (put [ ( "preview", flag (not preview) ) ])) False ]
+                , if preview then
+                    blank
+
+                  else
+                    group [ tool "edit.cut" "✂" "" False (Run (copy True)) (a == b), tool "edit.copy" "▥" "" False (Run (copy False)) (a == b), tool "edit.paste" "📋" "" False (Run pasteText) (tmp "clipboard" m == "") ]
+                , if preview then
+                    blank
+
+                  else
+                    group [ tool "edit.undo" "↶" "Ctrl + Z" False (Run (always (travel "undo" "redo"))) (history "undo" == []), tool "edit.redo" "↷" "Ctrl + Y" False (Run (always (travel "redo" "undo"))) (history "redo" == []) ]
+                , if preview then
+                    blank
+
+                  else
+                    group [ tool "browser.search" "⚲" "Ctrl + F" showFind (Run toggleFind) False ]
+                , select [ A.attribute "aria-label" (t m "zoom"), A.attribute "data-tip" (tip m "zoom"), H.onInput (\v -> Run (put [ ( "writerZoom", v ) ])) ] (List.map (\i -> option [ A.value (num i), A.selected (i == scale) ] [ text (num i ++ " %") ]) (List.range 6 16 |> List.map ((*) 10)))
+                ]
+
+        pasteText =
+            let
+                value =
+                    tmp "clipboard" m
+
+                offsets =
+                    num (a + String.length value)
+            in
+            commit (Writer.splice a b value doc) >> put [ ( "selection", offsets ++ ":" ++ offsets ) ]
+
+        currentStyle =
+            Dict.union pending (Writer.styleAt a doc)
+
+        enabled k =
+            get k currentStyle == "1"
+
+        flip k =
+            fmt k (flag (not (enabled k)))
+
+        toggle k glyph hot =
+            tool k glyph hot (enabled k) (Run (flip k)) False
+
+        alignment k =
+            tool k "≡" "" (fallback "left" (get "align" currentStyle) == k) (Run (fmt "align" k)) False
+
         formatRow =
-            bar ([ choose "font" [ "Georgia", "Arial", "Consolas", "Verdana" ], choose "fontSize" [ "18", "12", "14", "16", "20", "24", "32", "40" ], input [ A.type_ "color", A.value (fallback "#142642" (get "ink" doc)), H.onInput (\v -> Run (fmt "ink" v)) ] [] ] ++ List.map toggle [ "bold", "italic", "underline", "list" ] ++ [ choose "align" [ "left", "center", "right" ] ])
+            box "wordTools formats"
+                [ group [ choose "font" [ "Georgia", "Arial", "Consolas", "Verdana", "Times New Roman", "Tahoma" ], choose "fontSize" [ "18", "10", "12", "14", "16", "20", "24", "28", "32", "40", "48" ] ]
+                , group [ toggle "bold" "G" "Ctrl + B", toggle "italic" "I" "Ctrl + I", toggle "underline" "S" "Ctrl + U", toggle "strike" "abc" "", input [ A.attribute "data-term" "ink", A.attribute "data-tip" (tip m "ink"), A.attribute "aria-label" (t m "ink"), A.type_ "color", A.value (fallback "#142642" (get "ink" currentStyle)), H.onInput (\v -> Run (fmt "ink" v)) ] [] ]
+                , group [ alignment "left", alignment "center", alignment "right", toggle "list" "• ☰" "" ]
+                ]
+
+        shortcut s =
+            case s of
+                "b" ->
+                    flip "bold"
+
+                "i" ->
+                    flip "italic"
+
+                "u" ->
+                    flip "underline"
+
+                "z" ->
+                    always (travel "undo" "redo")
+
+                "y" ->
+                    always (travel "redo" "undo")
+
+                "f" ->
+                    put [ ( "writerFind", "1" ) ]
+
+                _ ->
+                    identity
 
         editorArea =
-            textarea [ A.value body, A.attribute "aria-label" (t m "text"), captureSelection "select", captureSelection "keyup", captureSelection "mouseup", A.property "selectionStart" (E.int a), A.property "selectionEnd" (E.int b), stop "input" (D.map3 (\s i j -> Run (commit (Writer.revise s doc) >> put [ ( "selection", num i ++ ":" ++ num j ) ])) H.targetValue (D.at [ "target", "selectionStart" ] D.int) (D.at [ "target", "selectionEnd" ] D.int)) ] []
+            Html.node "ie-paper"
+                [ A.class "paperDoc"
+                , A.attribute "role" "textbox"
+                , A.attribute "aria-multiline" "true"
+                , A.attribute "aria-label" (t m "text")
+                , A.attribute "aria-readonly"
+                    (if preview then
+                        "true"
+
+                     else
+                        "false"
+                    )
+                , A.attribute "contenteditable"
+                    (if preview then
+                        "false"
+
+                     else
+                        "plaintext-only"
+                    )
+                , A.property "sheetData" (E.string (E.encode 0 (E.object [ ( "runs", Writer.runs doc ), ( "font", E.string (get "font" doc) ), ( "size", E.string (get "fontSize" doc) ) ])))
+                , A.property "selectionOffsets" (E.string (num a ++ ":" ++ num b))
+                , A.style "text-align" (fallback "left" (get "align" doc))
+                , A.style "zoom" (String.fromFloat (toFloat scale / 100))
+                , stop "paperchange" (D.map2 (\s offsets -> Run (changed s offsets)) (D.at [ "detail", "text" ] D.string) (D.at [ "detail", "selection" ] D.string))
+                , stop "paperselect" (D.map (\offsets -> Run (put [ ( "selection", offsets ), ( "typingStyle", "" ) ])) (D.field "detail" D.string))
+                , stop "paperkey" (D.map (shortcut >> Run) (D.field "detail" D.string))
+                ]
+                []
+
+        findPanel =
+            if showFind && not preview then
+                bar [ field (t m "browser.search") needle (\v -> put [ ( "find", v ) ]), act m "browser.search" (search False), entry m "replaceText", act m "replaceText" (search True), button [ H.onClick (Run toggleFind), A.attribute "aria-label" (t m "file.close") ] [ text "×" ] ]
+
+            else
+                blank
+
+        metric k value =
+            span [ A.attribute "data-term" k, A.attribute "data-tip" (tip m k) ] [ text value ]
     in
-    box "layout"
-        ([ docBar "writer" m, bar [ act m "preview" (put [ ( "preview", flag (not preview) ) ]), act m "file.print" (put [ ( "preview", "1" ) ] >> notify "printed"), act m "edit.undo" (always (travel "undo" "redo")), act m "edit.redo" (always (travel "redo" "undo")), act m "edit.copy" (copy False), act m "edit.cut" (copy True), act m "edit.paste" (commit (Writer.splice a b (tmp "clipboard" m) doc)) ] ]
-            ++ (if preview then
-                    []
+    box "layout wordLayout"
+        [ menus
+        , commands
+        , if preview then
+            blank
 
-                else
-                    [ formatRow, bar [ field (t m "browser.search") needle (\v -> put [ ( "find", v ) ]), act m "browser.search" (search False), entry m "replaceText", act m "replaceText" (search True) ] ]
-               )
-            ++ [ div [ A.class "workpage" ]
-                    [ if preview then
-                        blank
+          else
+            formatRow
+        , findPanel
+        , if tmp "hideRuler" m == "1" then
+            blank
 
-                      else
-                        editorArea
-                    , Writer.render doc
-                    ]
-               , box "status"
-                    [ labelText m
-                        (if preview then
-                            "printHint"
+          else
+            box "rulerTrack" [ div [ A.class "ruler", A.attribute "data-term" "ruler", A.attribute "data-tip" (tip m "ruler"), A.style "zoom" (String.fromFloat (toFloat scale / 100)) ] (List.range 0 16 |> List.map (\i -> span [] [ text (num i) ])) ]
+        , box "paperSpace" [ editorArea ]
+        , box "status wordStatus"
+            [ metric "wordCount" (num (List.length (String.words body)) ++ " " ++ t m "words")
+            , metric "paragraph" (t m "paragraph" ++ " " ++ num (List.length (String.lines (String.left a body))))
+            , if preview then
+                labelText m "printHint"
 
-                         else
-                            "selectHint"
-                        )
-                    ]
-               ]
-        )
+              else
+                metric "formatTitle" (t m "selectHint")
+            , action "zoomOut" "−" "" (Run (zoom -10))
+            , text (num scale ++ " %")
+            , action "zoomIn" "+" "" (Run (zoom 10))
+            ]
+        ]
 
 
 sheetView m =

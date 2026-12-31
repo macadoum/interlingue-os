@@ -1,5 +1,9 @@
 # Historique
 
+## Traitement de texte et vocabulaire
+
+Édition directe sur une feuille, styles, menus et infobulles. Cent nouvelles fiches provisoires avec exemples dans Laboratoria. Les quatre exports contiennent 374 concepts.
+
 ## Étape 04 · Version d’essai
 
 Academie, dix missions, répétition espacée, récompenses et profil portable. Révision depuis le bureau et portail indépendant avec exports JSON, CSV, TBX et PO. Cache hors ligne et manifeste installable.

@@ -5,7 +5,7 @@
 3. Mini-jeux.
 4. Apprentissage, progression, contributions et portail terminologique réalisés en version d’essai.
 
-Avant ouverture publique, faire relire les fiches et les nouvelles consignes, éprouver l’installation sur mobile et obtenir la validation de publication. La configuration Netlify est prête.
+Version d’essai publiée séparément. Poursuivre la relecture des fiches et les essais sur mobile. Garder Cosmoglottism indépendant.
 
 Voir [PROGRESS](PROGRESS.md) pour la reprise.
 

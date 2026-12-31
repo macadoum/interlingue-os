@@ -1,9 +1,9 @@
-module Writer exposing (format, render, revise, splice)
+module Writer exposing (format, revise, runs, splice, styleAt)
 
 import Data exposing (..)
 import Dict
-import Html exposing (..)
-import Html.Attributes as A
+import Json.Encode as E
+import Set
 
 
 marks doc =
@@ -19,7 +19,7 @@ split mark =
 
 
 
--- Positions are UTF-16 offsets, shared with the textarea selection.
+-- Offsets use UTF-16 like the browser selection.
 
 
 splice start end inserted doc =
@@ -77,57 +77,104 @@ common n a b =
             n
 
 
-revise body doc =
+revise pending cursor body doc =
     let
         old =
             get "body" doc
 
         prefix =
-            common 0 (String.toList old) (String.toList body)
+            min cursor (common 0 (String.toList old) (String.toList body))
 
         suffix =
             common 0 (String.toList (String.reverse (String.dropLeft prefix old))) (String.toList (String.reverse (String.dropLeft prefix body)))
+
+        inserted =
+            String.slice prefix (String.length body - suffix) body
+
+        updated =
+            splice prefix (String.length old - suffix) inserted doc
+
+        end =
+            prefix + String.length inserted
+
+        extend k v d =
+            if get k (styleAt prefix d) == v then
+                d
+
+            else
+                let
+                    ranges =
+                        marks d
+
+                    adjacent m =
+                        get "key" m == k && get "value" m == v && int (get "end" m) == prefix
+                in
+                case List.filter adjacent ranges |> List.reverse |> List.head of
+                    Just mark ->
+                        setMarks (List.filter ((/=) mark) ranges ++ [ Dict.insert "end" (num end) mark ]) d
+
+                    Nothing ->
+                        format ( prefix, end ) k v d
     in
-    splice prefix (String.length old - suffix) (String.slice prefix (String.length body - suffix) body) doc
-
-
-format ( a, b ) k v doc =
-    if a == b || List.member k [ "align", "list" ] then
-        Dict.insert k v (setMarks (List.filter (\mark -> get "key" mark /= k) (marks doc)) doc)
+    if inserted == "" then
+        updated
 
     else
-        setMarks (marks doc ++ [ Dict.fromList [ ( "start", num a ), ( "end", num b ), ( "key", k ), ( "value", v ) ] ]) doc
+        Dict.foldl extend updated pending
 
 
-styles d =
-    [ A.style "font-weight"
-        (if get "bold" d == "1" then
-            "bold"
+format ( first, last ) k v doc =
+    let
+        body =
+            get "body" doc
 
-         else
-            "normal"
-        )
-    , A.style "font-style"
-        (if get "italic" d == "1" then
-            "italic"
+        block =
+            List.member k [ "align", "list" ]
 
-         else
-            "normal"
-        )
-    , A.style "text-decoration"
-        (if get "underline" d == "1" then
-            "underline"
+        breaks =
+            String.indexes "\n" body
 
-         else
-            "none"
-        )
-    , A.style "font-family" (fallback "Georgia" (get "font" d))
-    , A.style "font-size" (fallback "18" (get "fontSize" d) ++ "px")
-    , A.style "color" (fallback "#142642" (get "ink" d))
-    ]
+        a =
+            if block then
+                (List.filter ((>) first) breaks |> List.maximum |> Maybe.withDefault -1) + 1
+
+            else
+                first
+
+        b =
+            if block then
+                List.filter (\i -> i >= max first (last - 1)) breaks |> List.head |> Maybe.map ((+) 1) |> Maybe.withDefault (String.length body)
+
+            else
+                last
+
+        remaining =
+            List.filter (\mark -> get "key" mark /= k || int (get "start" mark) < a || int (get "end" mark) > b) (marks doc)
+    in
+    if a == b then
+        doc
+
+    else
+        setMarks (remaining ++ [ Dict.fromList [ ( "start", num a ), ( "end", num b ), ( "key", k ), ( "value", v ) ] ]) doc
 
 
-render doc =
+styleAt position doc =
+    let
+        apply mark d =
+            let
+                ( x, y ) =
+                    split mark
+            in
+            if position >= x && position < y then
+                Dict.insert (get "key" mark) (get "value" mark) d
+
+            else
+                d
+    in
+    List.foldl apply doc (marks doc)
+
+
+runs doc =
     let
         body =
             get "body" doc
@@ -136,19 +183,20 @@ render doc =
             marks doc
 
         cuts =
-            List.sort
-                (0
-                    :: String.length body
-                    :: List.concatMap
-                        (\mark ->
-                            let
-                                ( a, b ) =
-                                    split mark
-                            in
-                            [ a, b ]
-                        )
-                        ranges
-                )
+            Set.toList <|
+                Set.fromList <|
+                    (0
+                        :: String.length body
+                        :: List.concatMap
+                            (\mark ->
+                                let
+                                    ( a, b ) =
+                                        split mark
+                                in
+                                [ a, b ]
+                            )
+                            ranges
+                    )
 
         run a b =
             let
@@ -166,23 +214,7 @@ render doc =
                 s =
                     String.slice a b body
             in
-            span (styles (List.foldl apply doc ranges))
-                [ text
-                    (if get "list" doc == "1" then
-                        String.replace "\n" "\n• " s
-
-                     else
-                        s
-                    )
-                ]
+            E.object [ ( "text", E.string s ), ( "style", E.dict identity E.string (Dict.filter (\k _ -> List.member k [ "bold", "italic", "underline", "strike", "font", "fontSize", "ink", "align", "list" ]) (List.foldl apply doc ranges)) ) ]
     in
-    div [ A.class "paperDoc", A.style "text-align" (fallback "left" (get "align" doc)) ]
-        (text
-            (if get "list" doc == "1" then
-                "• "
-
-             else
-                ""
-            )
-            :: List.map2 run cuts (List.drop 1 cuts)
-        )
+    E.list identity
+        (List.map2 run cuts (List.drop 1 cuts))

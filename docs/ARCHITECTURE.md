@@ -15,6 +15,8 @@ Le champ facultatif data du profil v1 contient préférences et collections loca
 
 Learn.elm définit les gains, missions et exercices. Main.elm relie les événements aux changements de profil. Le bureau et dictionary.html partagent la vue lexicale Elm. Le portail utilise une clé locale distincte. bridge.js isole les interactions explicites avec les fichiers, le presse-papiers et le formulaire GitHub. reference.mjs produit les exports et une version liée aux données. offline.mjs génère le service worker après compilation. Les profils ne font jamais partie des ressources du cache statique.
 
+Writer.elm calcule les plages et les styles à partir du format IEOS/2. Le composant ie-paper de public/writer.js restitue les plages en nœuds texte et synchronise la sélection native en unités UTF-16. Les exemples du laboratoire proviennent du champ sample des fiches de lexicon/suite.json. Le champ context conserve la phrase d’usage en ie et definition la définition française.
+
 ## Orientations historiques pour les extensions
 
 - Le modèle racine coordonnera fenêtres, fichiers et corbeille virtuels, presse-papiers, préférences système et graphiques, lexique, apprentissage, expérience, succès, records, sauvegardes et missions actives.

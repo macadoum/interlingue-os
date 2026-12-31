@@ -4,7 +4,7 @@
 
 Un référentiel libre de concepts informatiques en **Occidental-Interlingue** (`ie`), utilisable indépendamment de la simulation de bureau. Projet autonome associé à Cosmoglottism.
 
-Le bureau Elm en Interlingue réunit un panneau de configuration, des outils bureautiques, un navigateur fictif, des échanges simulés et quatre jeux et un dictionnaire de 274 concepts provisoires. Les données restent dans le navigateur. Ouvrir **Start** pour la liste complète.
+Le bureau Elm en Interlingue réunit un panneau de configuration, des outils bureautiques, un navigateur fictif, des échanges simulés quatre jeux et un dictionnaire de 374 concepts provisoires. Les données restent dans le navigateur. Ouvrir **Start** pour la liste complète.
 
 ## Démarrer
 
@@ -23,11 +23,13 @@ Ouvrir http://127.0.0.1:8071 dans un navigateur. La première compilation télé
 
 ## Expérimenter
 
+- Dans **Processor de textu**, écrire sur la feuille, sélectionner un passage ou choisir un style pour la suite. Ctrl+B, Ctrl+I et Ctrl+U changent le style. Ctrl+F ouvre la recherche. Les menus donnent accès aux mêmes commandes. Survoler les boutons ou les parcourir au clavier pour afficher les infobulles. Le papier est continu, l’impression reste simulée.
+- Dans **Start → Laboratoria**, explorer dix panneaux et choisir un exemple. Le bouton **Dictionarium** ouvre sa fiche avec identifiant, domaine et version. Les valeurs sont fictives.
 - Ouvrir **Academie** pour les dix missions, les exercices et la progression. Choisir l’assistance dans sa barre d’outils. Les exercices privilégient les termes à revoir. Les jeux Chac et Liber celluls permettent uniquement d’étudier les pièces et les cartes.
 - Dans **Progress**, exporter le profil avant de changer de navigateur ou d’adresse. Le JSON contient aussi les documents enregistrés, messages et brouillons locaux. Le garder privé. Enregistrer ses travaux avant tout import. Le remplacement demande confirmation.
 - Dans **Dictionarium**, sélectionner une fiche pour l’ajouter à l’historique, puis ★ pour la conserver en favori. Le bouton **Aa** des fenêtres ou **Start → Revision lingual** permet d’inspecter une commande. Échap quitte ce mode.
 - Après le premier chargement et la mise en cache, le bureau fonctionne hors connexion. Utiliser la commande d’installation du navigateur si disponible. Après une reconstruction, fermer les onglets du site puis rouvrir pour activer le nouveau cache.
-- Vérifier les sources et les parcours Chromium avec `npm run browser:install` puis `npm run check`. Le fichier [netlify.toml](netlify.toml) prépare la publication statique de `dist/`. Attendre la validation avant déploiement.
+- Vérifier les sources et les parcours Chromium avec `npm run browser:install` puis `npm run check`. Le fichier [netlify.toml](netlify.toml) prépare la publication statique de `dist/`. Le [site indépendant](https://interlingue-os.netlify.app/) utilise une publication statique manuelle.
 
 ## Réutiliser le référentiel
 
