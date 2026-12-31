@@ -1,5 +1,9 @@
 # Décisions durables
 
+## Étape 04 · Dessin et échecs
+
+Le dessin reste éditable dans le format .iep. Réserver le format PNG à une copie aplatie que le navigateur crée sur demande. Garder les règles et la recherche des coups dans Elm pour jouer sans service tiers, y compris hors connexion.
+
 ## Étape 04 · Classeur et médias
 
 Conserver le format IEOS/2 des documents existants. Les feuilles supplémentaires utilisent un champ facultatif. Pour les vidéos, laisser le navigateur lire uniquement le fichier choisi pendant la session. Le profil local ne contient aucune copie du média.

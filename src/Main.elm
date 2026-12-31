@@ -4,6 +4,7 @@ import Browser
 import Browser.Dom
 import Browser.Events as Events
 import Calc
+import Chess
 import Data exposing (Fields, at, fallback, flag, get, int, num, pack, packList, replaceAt, set, unpack, unpackList, without)
 import Dict exposing (Dict)
 import Files as F exposing (File)
@@ -154,7 +155,7 @@ type alias Model =
     , day : Int
     , mines : Mines.Model
     , snake : Snake.Model
-    , chess : Study.Chess
+    , chess : Chess.Model
     , cards : Free.Model
     , tmp : Fields
     , now : Time.Posix
@@ -250,7 +251,7 @@ init flags =
         , day = flags.day
         , mines = Mines.init flags.seed "beginner"
         , snake = Snake.init flags.seed
-        , chess = Study.Chess 60
+        , chess = Chess.restore (get "chess.board" p.data)
         , cards = Free.restore flags.seed (get "free.board" p.data)
         , tmp = Dict.empty
         , now = Time.millisToPosix 0
@@ -411,7 +412,10 @@ launch a m =
                                         ( 820, 628 )
 
                                     "chess" ->
-                                        ( 766, 586 )
+                                        ( 908, 650 )
+
+                                    "paint" ->
+                                        ( 962, 656 )
 
                                     "freecell" ->
                                         ( 1000, 675 )
@@ -1046,6 +1050,11 @@ subscriptions m =
 
           else
             Sub.none
+        , if front m == Just (Extra "chess") && m.dialog == Nothing && Chess.thinking m.chess then
+            Time.every 470 (always (Run (chessAction Chess.Reply)))
+
+          else
+            Sub.none
         , Time.every 1000 Tick
         , if m.held == "" then
             Sub.none
@@ -1315,7 +1324,7 @@ frame m w =
             btn m label msg [ A.class label, stop "mousedown" (D.succeed Noop), stop "dblclick" (D.succeed Noop) ] [ text glyph ]
 
         title =
-            if a == Extra "writer" || a == Extra "sheet" then
+            if List.member k [ "writer", "sheet", "paint" ] then
                 (if tmp (k ++ ".dirty") m == "1" then
                     "* "
 
@@ -1883,7 +1892,7 @@ labView m =
                 , act m "lex" (lookupGame (Lexicon.key e))
                 ]
     in
-    shell (List.map tab (String.words "spread analysis video audio graphics cloud mobile print webdev play hardware devices system file network browser security dev office ui"))
+    shell (List.map tab (m.terms |> List.filter (\e -> e.sample /= "") |> List.map .domain |> Set.fromList |> Set.toList |> List.reverse))
         [ h2 [] [ labelText m ("domain." ++ domain) ], p [] [ labelText m "labHint" ], box "labGrid" [ box "labRows" (List.map row entries), Maybe.map panel active |> Maybe.withDefault (List.head entries |> Maybe.map panel |> Maybe.withDefault blank) ] ]
 
 
@@ -2536,7 +2545,7 @@ loadDoc k id fields m =
                     [ ( "active", "A1" ), ( "sheetPage", "" ), ( "sheetUndo", "" ), ( "sheetRedo", "" ), ( "chart", "" ), ( "cellEditing", "" ) ]
 
                 "paint" ->
-                    [ ( "paintStart", "" ) ]
+                    [ ( "paintRedo", "" ), ( "paintText", "" ) ]
 
                 _ ->
                     [ ( "page", "0" ) ]
@@ -2622,10 +2631,36 @@ editDoc k fields m =
     put [ ( k ++ ".dirty", "1" ), ( k ++ ".data", pack fields ) ] m
 
 
+
+-- Clearing a drawing can be undone locally. Older strokes stay out of the saved file.
+
+
+visibleStrokes strokes =
+    case strokes of
+        [] ->
+            []
+
+        "clear" :: _ ->
+            []
+
+        mark :: rest ->
+            mark :: visibleStrokes rest
+
+
 writeDoc k f m =
     let
+        fields =
+            docFields k m
+
+        data =
+            if k == "paint" then
+                Dict.update "strokes" (Maybe.map (unpackList >> visibleStrokes >> packList)) fields
+
+            else
+                fields
+
         body =
-            "IEOS/2/" ++ k ++ "\n" ++ pack (docFields k m)
+            "IEOS/2/" ++ k ++ "\n" ++ pack data
 
         fs =
             m.profile.files
@@ -2685,26 +2720,6 @@ saveDoc k m =
 
         Nothing ->
             ask (SaveFor k) m
-
-
-docBar k m =
-    bar
-        [ act m "new" (guardDoc k (loadDoc k "" Dict.empty))
-        , cmd m "file.open" (Show (PickFor k))
-        , act m "file.save" (saveDoc k)
-        , cmd m "file.save_as" (Show (SaveFor k))
-        , strong []
-            [ text
-                ((if tmp (k ++ ".dirty") m == "1" then
-                    "* "
-
-                  else
-                    ""
-                 )
-                    ++ docName k m
-                )
-            ]
-        ]
 
 
 closeExtra k m =
@@ -5297,147 +5312,183 @@ paintView m =
         tool =
             tmpDef "brush" "pencil" m
 
-        color =
-            if tool == "eraser" then
-                "#ffffff"
+        ink =
+            tmpDef "paintColor" "#165ec7" m
 
-            else
-                tmpDef "paintColor" "#165ec7" m
+        paper =
+            tmpDef "paintPaper" "#ffffff" m
 
-        width =
-            if tool == "eraser" then
-                22
+        size =
+            tmpDef "thickness" "3" m
 
-            else
-                int (tmpDef "thickness" "5" m)
+        opacity =
+            tmpDef "paintOpacity" "100" m
 
-        pointStr x y =
-            num x ++ " " ++ num y
+        fill =
+            tmp "paintFill" m == "1"
 
-        stroke origin dest =
-            String.join " " [ tool, color, num width, origin, dest ]
+        zoom =
+            tmpDef "paintZoom"
+                (if m.w < 375 then
+                    "30"
 
-        draw s =
-            let
-                parts =
-                    String.words s
+                 else if m.w < 445 then
+                    "40"
 
-                shape =
-                    at 0 parts
+                 else if m.w < 650 then
+                    "50"
 
-                ink =
-                    at 1 parts
+                 else if m.w < 890 then
+                    "75"
 
-                size =
-                    int (at 2 parts)
-
-                x =
-                    int (at 3 parts)
-
-                y =
-                    int (at 4 parts)
-
-                u =
-                    int (at 5 parts)
-
-                v =
-                    int (at 6 parts)
-
-                dx =
-                    toFloat (u - x)
-
-                dy =
-                    toFloat (v - y)
-
-                length =
-                    sqrt (dx * dx + dy * dy)
-
-                props =
-                    if List.member shape [ "rectangle", "circle" ] then
-                        pos (min x u) (min y v)
-                            ++ [ A.style "width" (px (abs (u - x)))
-                               , A.style "height" (px (abs (v - y)))
-                               , A.style "border" (px size ++ " solid " ++ ink)
-                               , A.style "border-radius"
-                                    (if shape == "circle" then
-                                        "50%"
-
-                                     else
-                                        "0"
-                                    )
-                               ]
-
-                    else
-                        pos x y ++ [ A.style "width" (px (round length + size)), A.style "height" (px size), A.style "background" ink, A.style "margin" (px -(size // 2)), A.style "border-radius" (px size), A.style "transform-origin" (px (size // 2) ++ " 50%"), A.style "transform" ("rotate(" ++ String.fromFloat (atan2 dy dx) ++ "rad)") ]
-            in
-            div props []
-
-        save raw r =
-            editDoc "paint" (Dict.singleton "strokes" (packList raw)) r
-
-        start =
-            tmp "paintStart" m
-
-        end =
-            tmp "paintEnd" m
-
-        free =
-            tool == "pencil" || tool == "eraser"
-
-        handle event =
-            H.on event
-                (D.map2
-                    (\x y ->
-                        Run
-                            (\r ->
-                                let
-                                    p =
-                                        pointStr x y
-
-                                    s =
-                                        tmp "paintStart" r
-
-                                    add =
-                                        save (stroke s p :: unpackList (get "strokes" (docFields "paint" r))) r
-                                in
-                                if event == "mousedown" then
-                                    put [ ( "paintStart", p ), ( "paintEnd", p ) ] r
-
-                                else if s == "" then
-                                    r
-
-                                else if event /= "mousemove" then
-                                    put [ ( "paintStart", "" ), ( "paintEnd", "" ) ] add
-
-                                else if free then
-                                    put [ ( "paintStart", p ), ( "paintEnd", p ) ] add
-
-                                else
-                                    put [ ( "paintEnd", p ) ] r
-                            )
-                    )
-                    (D.field "offsetX" D.int)
-                    (D.field "offsetY" D.int)
+                 else
+                    "100"
                 )
+                m
+
+        caption =
+            tmp "paintText" m
+
+        fontSize =
+            tmpDef "paintSize" "24" m
+
+        shape =
+            List.member tool [ "circle", "rectangle", "triangle", "starShape" ]
+
+        write raw redoList r =
+            editDoc "paint" (Dict.insert "strokes" (packList raw) doc) r |> put [ ( "paintRedo", packList redoList ) ]
+
+        redoStack =
+            unpackList (tmp "paintRedo" m)
+
+        undo =
+            case strokes of
+                [] ->
+                    identity
+
+                first :: rest ->
+                    write rest (first :: redoStack)
+
+        redo =
+            case redoStack of
+                [] ->
+                    identity
+
+                first :: rest ->
+                    write (first :: strokes) rest
+
+        append raw r =
+            editDoc "paint" (Dict.singleton "strokes" (packList (raw :: unpackList (get "strokes" (docFields "paint" r))))) r |> put [ ( "paintRedo", "" ) ]
+
+        tools =
+            String.words "pencil brushTip eraser bucket pipette textTool line arrowShape rectangle circle triangle starShape"
 
         choice k =
-            pickButton (t m k) (tool == k) (Run (put [ ( "brush", k ) ]))
-    in
-    box "layout"
-        [ docBar "paint" m
-        , bar (List.map choice [ "pencil", "line", "rectangle", "circle", "eraser" ] ++ [ input [ A.type_ "color", A.value (tmpDef "paintColor" "#165ec7" m), H.onInput (\v -> Run (put [ ( "paintColor", v ) ])) ] [], act m "edit.undo" (save (List.drop 1 strokes)), act m "clear" (save []) ])
-        , box "canvasWrap"
-            [ div [ A.class "canvas", handle "mousedown", handle "mousemove", handle "mouseup", handle "mouseleave" ]
-                (List.map draw (List.reverse strokes)
-                    ++ [ if start == "" then
-                            blank
+            btn m
+                k
+                (Run (put [ ( "brush", k ) ]))
+                [ A.classList [ ( "chosen", tool == k ) ]
+                , A.attribute "aria-pressed"
+                    (if tool == k then
+                        "true"
 
-                         else
-                            draw (stroke start end)
-                       ]
-                )
-            ]
-        , slider m "size" 1 16 (num width) (\v -> put [ ( "thickness", v ) ])
+                     else
+                        "false"
+                    )
+                ]
+                [ img [ A.src ("paint.svg#" ++ k), A.alt "" ] [] ]
+
+        group =
+            box "toolGroup"
+
+        iconBtn k glyph action disabled =
+            btn m k action [ A.disabled disabled ] [ text glyph ]
+
+        optionList name target current values suffix =
+            select [ A.attribute "aria-label" (t m name), A.attribute "data-term" name, A.attribute "data-tip" (tip m name), H.onInput (\v -> Run (put [ ( target, v ) ])) ]
+                (List.map (\v -> option [ A.value v, A.selected (v == current) ] [ text (v ++ suffix) ]) (String.words values))
+
+        pick name target tone =
+            input [ A.type_ "color", A.attribute "aria-label" (t m name), A.attribute "data-term" name, A.attribute "data-tip" (tip m name), A.value tone, H.onInput (\v -> Run (put [ ( target, v ) ])) ] []
+
+        palette =
+            String.words "171923 666974 8c362e dc3140 f27628 f6c928 57a834 078567 10aaca 165ec7 292a89 713ab3 c33083 8d5940 ffffff c8cbd1 e99e95 ff8391 ffbd7e ffec91 b6eb7a 7ce0bb 8ee3f5 92bafa b1abe8 d0a1f4 ffafe0 e0b589"
+
+        swatch code =
+            let
+                tone =
+                    "#" ++ code
+            in
+            button [ A.classList [ ( "inkNow", ink == tone ) ], A.attribute "data-term" "swatch", A.attribute "data-tip" (String.toUpper tone ++ "\n" ++ tip m "swatch"), A.attribute "aria-label" (t m "swatch" ++ " " ++ tone), A.style "background" tone, H.onClick (Run (put [ ( "paintColor", tone ) ])), H.preventDefaultOn "contextmenu" (D.succeed ( Run (put [ ( "paintPaper", tone ) ]), True )) ] []
+
+        commands =
+            box "wordTools"
+                [ group [ iconBtn "new" "📄" (Run (guardDoc "paint" (loadDoc "paint" "" Dict.empty))) False, iconBtn "file.open" "📂" (Show (PickFor "paint")) False, iconBtn "file.save" "💾" (Run (saveDoc "paint")) False, iconBtn "file.save_as" "✎" (Show (SaveFor "paint")) False, iconBtn "png" "↓ PNG" Noop False ]
+                , group [ iconBtn "edit.undo" "↶" (Run undo) (strokes == []), iconBtn "edit.redo" "↷" (Run redo) (redoStack == []), iconBtn "clear" "⌫" (Show (Ask "clearDrawing" (Run (append "clear")))) (strokes == []) ]
+                , group
+                    [ if tool == "textTool" then
+                        optionList "fontSize" "paintSize" fontSize "12 16 20 24 32 48 64" " px"
+
+                      else
+                        optionList "strokeWidth" "thickness" size "1 2 3 4 5 6 8 10 12 16 24" " px"
+                    , optionList "opacity" "paintOpacity" opacity "20 40 60 80 100" " %"
+                    , btn m
+                        "fillShape"
+                        (Run (put [ ( "paintFill", flag (not fill) ) ]))
+                        [ A.classList [ ( "chosen", shape && fill ) ], A.disabled (not shape) ]
+                        [ text
+                            (if fill && shape then
+                                "■"
+
+                             else
+                                "□"
+                            )
+                        ]
+                    ]
+                , group
+                    [ btn m "gridlines" (Run (put [ ( "paintGrid", flag (tmp "paintGrid" m /= "1") ) ])) [ A.classList [ ( "chosen", tmp "paintGrid" m == "1" ) ] ] [ text "▦" ]
+                    , optionList "zoom" "paintZoom" zoom "30 40 50 75 100 125 150 200 300 400" " %"
+                    ]
+                ]
+
+        surface =
+            Html.node "ie-canvas"
+                [ A.classList [ ( "canvas", True ), ( "paintGrid", tmp "paintGrid" m == "1" ) ], A.style "width" (px (7 * int zoom)), A.style "height" (px (340 * int zoom // 100)), A.attribute "data-strokes" (packList (visibleStrokes strokes)), A.attribute "data-tool" tool, A.attribute "data-ink" ink, A.attribute "data-paper" paper, A.attribute "data-size" size, A.attribute "data-opacity" opacity, A.attribute "data-fill" (flag (shape && fill)), A.attribute "data-caption" caption, A.attribute "data-font-size" fontSize, A.attribute "data-filename" (docName "paint" m), A.attribute "data-label" (t m "canvasArea"), stop "stroke" (D.map (append >> Run) (D.field "detail" D.string)), stop "pickink" (D.map (\v -> Run (put [ ( "paintColor", v ), ( "brush", "pencil" ) ])) (D.field "detail" D.string)) ]
+                []
+
+        keys ctrl shiftKey k targetClass =
+            if ctrl && targetClass /= "caption" then
+                case String.toLower k of
+                    "z" ->
+                        ( Run
+                            (if shiftKey then
+                                redo
+
+                             else
+                                undo
+                            )
+                        , True
+                        )
+
+                    "y" ->
+                        ( Run redo, True )
+
+                    _ ->
+                        ( Noop, False )
+
+            else
+                ( Noop, False )
+    in
+    div [ A.class "layout artStudio", H.preventDefaultOn "keydown" (D.map4 keys (D.field "ctrlKey" D.bool) (D.field "shiftKey" D.bool) (D.field "key" D.string) (D.at [ "target", "className" ] D.string)) ]
+        [ commands
+        , if tool == "textTool" then
+            box "paintCaption" [ labelText m "textTool", input [ A.class "caption", A.attribute "aria-label" (t m "textTool"), A.placeholder (t m "typeCaption"), A.maxlength 180, A.value caption, H.onInput (\v -> Run (put [ ( "paintText", v ) ])) ] [] ]
+
+          else
+            blank
+        , box "paintBody" [ box "paintTools" [ strong [] [ labelText m "tools" ], box "paintButtons" (List.map choice tools) ], box "canvasWrap" [ surface ] ]
+        , box "colorsBar" [ box "pots" [ pick "backgroundInk" "paintPaper" paper, pick "foreground" "paintColor" ink ], btn m "swapInk" (Run (put [ ( "paintColor", paper ), ( "paintPaper", ink ) ])) [] [ text "⇄" ], box "swatches" (List.map swatch palette), box "inkValue" [ strong [] [ text (String.toUpper ink) ], labelText m "palette" ] ]
+        , box "status" [ strong [] [ labelText m tool ], span [ A.class "toolGuide" ] [ text (get ("tip." ++ tool) m.ui) ], span [ A.class "paintPoint" ] [], span [] [ text "700 × 340 px" ] ]
         ]
 
 
@@ -5558,19 +5609,53 @@ snakeAction action m =
         scored
 
 
+chessAction action m =
+    let
+        next =
+            Chess.update action m.chess
+
+        updated =
+            { m | chess = next }
+
+        saved =
+            if next.history == m.chess.history && next.human == m.chess.human && next.hard == m.chess.hard then
+                updated
+
+            else
+                saveData [ ( "chess.board", Chess.encode next ) ] updated
+    in
+    case action of
+        Chess.Click i ->
+            let
+                v =
+                    Chess.get m.chess.pos i
+
+                term =
+                    Chess.piece v
+            in
+            if v == 0 then
+                saved
+
+            else
+                record (PieceViewed term) (discover ("desktop." ++ term) saved)
+
+        _ ->
+            saved
+
+
 gameView k m =
     let
         tr =
             t m
 
         chess =
-            m.chess.square
+            m.chess.inspected
 
         selected =
             m.cards.selected
 
         piece =
-            Study.piece chess
+            Chess.piece chess
 
         rank =
             Study.rank selected
@@ -5605,8 +5690,19 @@ gameView k m =
                 , line (List.map link keys)
                 ]
 
-        pickPiece i =
-            Run (\r -> record (PieceViewed (Study.piece i)) (discover ("desktop." ++ Study.piece i) { r | chess = Study.Chess i }))
+        sendChess action =
+            Run (chessAction action)
+
+        restart c =
+            let
+                msg =
+                    sendChess (Chess.Restart c)
+            in
+            if Chess.canUndo m.chess && m.chess.result == "" then
+                Show (Ask "restartChess" msg)
+
+            else
+                msg
 
         cardAction action r =
             let
@@ -5695,10 +5791,34 @@ gameView k m =
     in
     case k of
         "chess" ->
-            layout [ link "boardChess", link "piece" ]
-                (String.words "chess king queen rook bishop knight pawn whites blacks square rankChess column diagonal capture checkChess mate castle promotion drawChess moveChess")
-                [ Study.chessboard tr pickPiece chess, lesson (Study.figurine chess) (tr piece) (translate .fr piece) (translate .en piece) (tr (piece ++ "Info")) [ piece, Study.side chess ] ]
-                (Study.coord chess ++ " · " ++ tr (Study.side chess) ++ "   |   " ++ tr "studyOnly")
+            layout
+                [ cmd m "newGame" (restart m.chess.human)
+                , cmd m
+                    (if m.chess.human == 1 then
+                        "playBlack"
+
+                     else
+                        "playWhite"
+                    )
+                    (restart -m.chess.human)
+                , btn m
+                    "difficulty"
+                    (sendChess Chess.Level)
+                    []
+                    [ labelText m
+                        (if m.chess.hard then
+                            "intermediate"
+
+                         else
+                            "beginner"
+                        )
+                    ]
+                , btn m "edit.undo" (sendChess Chess.Undo) [ A.disabled (not (Chess.canUndo m.chess)) ] [ labelText m "edit.undo" ]
+                , btn m "hintGame" (sendChess Chess.Suggest) [ A.disabled (Chess.thinking m.chess || m.chess.result /= "") ] [ labelText m "freeHint" ]
+                ]
+                (String.words "chess boardChess piece king queen rook bishop knight pawn whites blacks square rankChess column diagonal capture checkChess mate castle promotion drawChess moveChess opponent chessEngine moveLog legalMoves")
+                [ Chess.view tr sendChess m.chess, box "chessSide" [ Chess.panel tr sendChess m.chess, lesson (Chess.glyph chess) (tr piece) (translate .fr piece) (translate .en piece) (tr (piece ++ "Info")) [ piece, Chess.side chess ] ] ]
+                (tr "player" ++ " · " ++ tr (Chess.side m.chess.human) ++ "    |    " ++ tr "opponent" ++ " · " ++ tr (Chess.side -m.chess.human) ++ "    |    " ++ tr "freeMoves" ++ " · " ++ num (List.length m.chess.history))
 
         "freecell" ->
             layout

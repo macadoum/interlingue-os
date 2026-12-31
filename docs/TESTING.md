@@ -12,6 +12,8 @@ Après `npm ci` à la racine, installer une fois le Chromium de test avec `npm r
 | `npm run check` | Vérifie le format puis lance `npm test`. C’est le contrôle de référence sur chaque push et pull request. |
 | `node scripts/research.mjs --check` | Vérifie localement les empreintes, clés et formes après [préparation du cache](SOURCES.md). Les sources sans empreinte demandent une vérification manuelle. |
 
+Le test chess.test.mjs compile tests/ChessRules.elm à part. Il vérifie les 8 902 suites de trois demi-coups depuis la position de départ, 2 039 suites de deux demi-coups sur une position avec roques et plusieurs cas particuliers. Les parcours Chromium couvrent le changement de couleur, les réponses, la reprise et l’annulation. Le test de dessin vérifie les pixels de la toile, y compris après ouverture d’un ancien fichier, et les dimensions du PNG.
+
 Les parcours des applications vérifient également les missions. Le test learning.test.mjs lance un serveur statique temporaire sur une adresse de bouclage et un port libre pour le service worker, les téléchargements et le portail. Il simule le passage des jours. La vérification du manifeste sous Chromium ne remplace pas un essai d’installation sur appareil.
 
 Les tests de données altèrent des copies en mémoire pour éprouver les refus de validation. Le test Chromium utilise un profil isolé et ouvre dist/index.html hors connexion. Il vérifie les interactions entre applications, les fenêtres, les traductions et la persistance après rechargement. Les captures sont dans test-results/. Pour le même parcours HTTP, définir DESKTOP_URL sur http://127.0.0.1:8071 avec le serveur en marche. Ces tests ne valident pas la terminologie.

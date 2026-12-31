@@ -19,6 +19,10 @@ Writer.elm calcule les plages et les styles à partir du format IEOS/2. Le compo
 
 Les classeurs .ies conservent les clés de la première feuille. Le champ facultatif `_sheets` contient les autres feuilles sérialisées. Les formules se réfèrent à la feuille active et les 25 derniers états d’annulation sont conservés jusqu’au changement de feuille.
 
+Dans l’atelier, Elm gère les outils, les options et les piles de gestes. Le composant ie-canvas de public/paint.js capture les coordonnées relatives à la toile, trace la prévisualisation et renvoie une commande par geste. Il relit aussi les segments IEOS/2 historiques. Le quadrillage et le zoom restent des aides visuelles, absentes du PNG. Les commandes antérieures au dernier effacement restent annulables pendant la séance et sont exclues du fichier enregistré.
+
+Chess.elm calcule les coups légaux puis simule les réponses. Le niveau débutant examine un demi-coup et le niveau intermédiaire en examine deux. La notation interne utilise des indices de 0 (a8) à 63 (h1). Le profil conserve la couleur, le niveau et les coups sous `chess.board`. Les coups sont rejoués après validation à la restauration, dans la limite de 600 demi-coups. L’ordinateur attend que la fenêtre soit active. La triple répétition et la règle des cinquante coups donnent automatiquement la nulle.
+
 Free.elm applique les règles de déplacement. Le champ `free.board` conserve la graine initiale et les coups. À la restauration, chaque coup est vérifié avant d’être rejoué. Les figures proviennent du dessin original court.svg.
 
 Le composant local-video ouvre un fichier vidéo choisi dans le navigateur. Il révoque son URL temporaire lors d’un changement de fichier ou à la fermeture. Le contenu reste hors du profil et du cache de l’application.

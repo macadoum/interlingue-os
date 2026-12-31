@@ -1,13 +1,6 @@
 module Study exposing (..)
 
-import Data exposing (at, num)
-import Html exposing (..)
-import Html.Attributes as A
-import Html.Events as H
-
-
-type alias Chess =
-    { square : Int }
+import Data exposing (at)
 
 
 ranks =
@@ -36,77 +29,3 @@ colour id =
 
     else
         "blackCard"
-
-
-piece i =
-    let
-        row =
-            min (i // 8) (7 - i // 8)
-    in
-    case row of
-        0 ->
-            at (modBy 8 i) (String.words "rook knight bishop queen king bishop knight rook")
-
-        1 ->
-            "pawn"
-
-        _ ->
-            ""
-
-
-side i =
-    if i < 16 then
-        "blacks"
-
-    else
-        "whites"
-
-
-figurine i =
-    let
-        types =
-            String.words "king queen rook bishop knight pawn"
-
-        glyphs =
-            if i < 16 then
-                "♚ ♛ ♜ ♝ ♞ ♟"
-
-            else
-                "♔ ♕ ♖ ♗ ♘ ♙"
-    in
-    List.map2 Tuple.pair types (String.words glyphs) |> List.filter (Tuple.first >> (==) (piece i)) |> List.head |> Maybe.map Tuple.second |> Maybe.withDefault ""
-
-
-coord i =
-    at (modBy 8 i) (String.words "a b c d e f g h") ++ num (8 - i // 8)
-
-
-chessboard tr pick selected =
-    let
-        cell i =
-            let
-                x =
-                    modBy 8 i
-
-                y =
-                    i // 8
-
-                description =
-                    coord i ++ " · " ++ tr (piece i) ++ " · " ++ tr (side i)
-
-                attrs =
-                    [ A.classList [ ( "sq", True ), ( "darkSq", modBy 2 (x + y) == 1 ), ( "whiteMan", i >= 48 ), ( "picked", i == selected ) ] ]
-            in
-            if piece i == "" then
-                div (A.title (coord i) :: attrs) []
-
-            else
-                button ([ A.title description, A.attribute "aria-label" description, H.onClick (pick i) ] ++ attrs) [ text (figurine i) ]
-
-        labelAt s =
-            span [] [ text s ]
-
-        row y =
-            labelAt (num (8 - y)) :: List.map cell (List.range (8 * y) (8 * y + 7))
-    in
-    div [ A.class "chacBoard" ] (List.concatMap row (List.range 0 7) ++ List.map labelAt ("" :: String.words "a b c d e f g h"))

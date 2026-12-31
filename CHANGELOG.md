@@ -1,5 +1,9 @@
 # Historique
 
+## Atelier de dessin et échecs
+
+Douze outils illustrés avec infobulles, palette de 28 couleurs, zoom et export PNG. Chac propose deux niveaux de jeu contre l’ordinateur, avec aide, annulation et reprise de partie. Les 100 nouvelles fiches contextualisées portent le total à 574 concepts provisoires.
+
 ## Tableur, cartes et vidéo locale
 
 Le tableur dispose de commandes avec infobulles, de plusieurs feuilles, de styles de cellules, de fonctions MIN et MAX et d’un budget d’exemple. Liber celluls devient jouable avec cartes illustrées, indices et reprise. Le lecteur accepte les vidéos locales. Ajout de 100 fiches provisoires avec contexte, soit 474 concepts dans les quatre exports.

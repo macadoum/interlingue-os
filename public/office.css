@@ -64,3 +64,75 @@
 .calcBook .status span:last-child{white-space:nowrap;border-left:1px solid #afafa3;padding-left:9px}
 .media local-video h2{overflow-wrap:anywhere}
 @container(max-width:650px){.sheetBody{flex-direction:column;min-height:210px}.chartPane{width:100%;max-height:100px;border-top:1px solid #aeb8bf}.calcBook .wordTools{gap:2px}.calcBook .toolGroup{padding-right:2px}.calcBook .status{font-size:10px}}
+
+.chess .playArea{background:linear-gradient(120deg,#ebe9da,#d4d7ca);gap:20px;align-items:safe center}
+.chessSide{width:242px;display:grid;gap:12px}
+.chessSide .lesson,.chessInfo{width:100%;border-radius:4px;padding:12px 15px}
+.chessSide .studySymbol{float:right;margin:5px 0 0 4px;line-height:1;font-size:52px}
+.chessSide .lesson h2{margin-bottom:5px}
+.chessInfo{background:#fffcf3;border:1px solid #a7a492;color:#2a3427;box-shadow:1px 2px 3px #24160824}
+.chessInfo>strong{display:block;color:white;background:linear-gradient(#34744e,#205738);padding:9px 12px;margin:-12px -15px 9px;border-radius:4px 4px 0 0}
+.chessInfo p{margin:5px 0;line-height:1.45}
+.moveLog{display:grid;grid-template-columns:1fr 1fr;gap:2px;font:14px/1.45 Consolas,monospace}
+.moveLog span:last-child{font-weight:bold;color:#175540;background:#e0efde}
+.chess .promote{display:flex;justify-content:space-between}
+.chess .promote button{font:30px "Segoe UI Symbol",serif}
+.chess .chacBoard{width:min(510px,calc(100cqw - 290px));flex-shrink:0}
+.chess .chacBoard button{position:relative;font-size:min(46px,5.4cqw)}
+.chacBoard .sq.lastMove{box-shadow:inset 0 0 0 60px #e4f44466}
+.chacBoard .sq.picked,.chacBoard .sq.suggestion{background:#ffdc54;box-shadow:inset 0 0 0 3px #976217}
+.chacBoard .sq.legalMove:after{content:"";position:absolute;inset:33%;border-radius:50%;background:#114736b8;outline:1px solid #f3fbeb88}
+.chacBoard .sq.takePiece:after{inset:2%;border:4px solid #135437;background:none}
+.chacBoard .sq.inCheck{background:#ee6a4c}
+@container(max-width:730px){.chess .chacBoard{width:min(465px,95cqw)}.chess .chacBoard button{font-size:min(41px,8cqw)}.chessSide{width:min(465px,100%)}.chess .playArea{justify-content:flex-start}}
+
+
+.chess .chacBoard .whiteMan{color:transparent;-webkit-text-stroke:0;text-shadow:none}
+.chess .chacBoard .whiteMan:before{content:attr(data-figure);position:absolute;inset:0;display:grid;place-items:center;color:#fffdf1;-webkit-text-stroke:1px #362b20;text-shadow:0 2px 2px #38231688}
+.artStudio{background:#e8e7dd;overflow:auto}
+.artStudio .wordTools{gap:10px;padding-block:5px}
+.artStudio .wordTools select{width:auto;font:13px Tahoma;padding:2px 5px}
+.artStudio [data-term=png]{font:bold 12px Tahoma;color:#176044;padding-inline:8px}
+.artStudio .toolGroup:last-child{margin-left:auto}
+.paintBody{display:flex;flex:1;min-height:180px;min-width:0}
+.paintTools{flex:none;overflow:auto;padding:6px;border-right:1px solid #939d9f;background:linear-gradient(90deg,#f6f5ee,#d4d3c7);box-shadow:inset 1px 0 white}
+.paintTools strong{display:block;font:11px Tahoma,sans-serif;color:#31486a;text-align:center;padding:2px 0 7px}
+.paintButtons{display:grid;grid-template-columns:repeat(2,36px);gap:3px}
+.paintButtons button{width:36px;height:36px;padding:4px;box-shadow:inset 1px 1px #fff,inset -1px -1px #a4a69e;background:linear-gradient(#fbfbf6,#e1e1d6);border:1px solid #abaea7}
+.paintButtons img{width:26px;height:26px;pointer-events:none}
+.paintButtons button:hover:not(:disabled){background:linear-gradient(#fff,#bddefe);border-color:#38689b}
+.paintButtons button.chosen,.paintButtons button.chosen:hover{background:#ffe5a0;border-color:#bc7720;box-shadow:inset 1px 1px 3px #8f601a9c}
+.paint .canvasWrap{display:flex;padding:18px;background:linear-gradient(130deg,#8b9bb1,#b7c4d5);box-shadow:inset 1px 1px 4px #18304a70}
+.paint .canvas{display:block;flex:none;margin:auto;box-shadow:0 0 0 1px #656e80,2px 4px 8px #2b3e5977}
+.paint canvas{display:block;width:100%;height:100%;touch-action:none;image-rendering:pixelated}
+.paint .paintGrid:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(#5279a040 1px,transparent 1px),linear-gradient(90deg,#5279a040 1px,transparent 1px);background-size:2.857142857% 5.882352941%}
+.canvas[data-tool=bucket],.canvas[data-tool=pipette]{cursor:copy}
+.canvas[data-tool=textTool]{cursor:text}
+.colorsBar,.paintCaption{display:flex;align-items:center;gap:8px;flex:none;padding:7px 12px;background:linear-gradient(#fffef8,#e1dfd1);border-top:1px solid white;box-shadow:0 -1px #929aa0}
+.paintCaption input{width:min(440px,65%)}
+.colorsBar .pots{position:relative;width:53px;height:46px;flex:none}
+.pots input{position:absolute;width:33px;height:31px;padding:1px 3px;background:white;border:1px solid #556679;cursor:pointer}
+.pots [data-term=backgroundInk]{right:0;bottom:0}
+.colorsBar [data-term=swapInk]{font-size:21px;padding:2px}
+.swatches{display:grid;grid-template-columns:repeat(14,minmax(12px,24px));gap:3px}
+.swatches button{padding:0;height:22px;border-radius:1px;border:1px solid #70777c;box-shadow:inset -1px -1px #fffa,inset 1px 1px #0001}
+.swatches button:hover,.swatches .inkNow{outline:2px solid #12376c;outline-offset:0;border-color:white}
+.inkValue{font:12px Tahoma;color:#344860;padding-left:9px}
+.inkValue strong{display:block;font:bold 14px Consolas,monospace}
+.artStudio .status{display:flex;align-items:center;gap:12px;padding:6px 10px;color:#334366;font-size:12px}
+.artStudio .status strong{color:#174a88}
+.artStudio .status .paintPoint{margin-left:auto;white-space:nowrap}
+.artStudio .status span:last-child{border-left:1px solid #adaea6;padding-left:10px;white-space:nowrap}
+@container(max-width:680px){
+.paintTools{padding:3px;overflow:auto}
+.paintButtons{grid-template-columns:repeat(2,29px);gap:1px}
+.paintTools strong,.inkValue,.artStudio .toolGuide{display:none}
+.paintButtons button{width:29px;height:29px;padding:2px}
+.paintButtons img{width:22px;height:22px}
+.paint .canvasWrap{padding:7px}
+.colorsBar{padding:4px;gap:3px}
+.swatches{gap:2px;grid-template-columns:repeat(14,minmax(8px,20px))}
+.artStudio .wordTools{gap:3px}.artStudio .toolGroup:before{display:none}
+.artStudio .wordTools button{min-width:25px;padding:1px}
+}
+@container(max-width:460px){.swatches{grid-template-columns:repeat(7,minmax(12px,23px))}.swatches button{height:16px}.paintTools{max-width:70px}.colorsBar{justify-content:center}.artStudio .status{font-size:11px}}

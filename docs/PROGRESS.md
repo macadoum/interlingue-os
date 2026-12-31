@@ -4,8 +4,9 @@
 
 - [Lancement et exports](../README.md) · [Bureau](http://127.0.0.1:8071/) · [Dictionnaire](http://127.0.0.1:8071/dictionary.html). Academie regroupe les missions automatiques, exercices, assistance et profil. Aucun compte requis.
 - Feuille éditable, menus, infobulles, styles et alignement par paragraphe. Même format IEOS/2. Le tableur propose des feuilles, une barre de formules, des outils de mise en forme et un budget d’exemple. Liber celluls est jouable avec reprise locale. Le lecteur ouvre les vidéos choisies sur l’appareil.
-- Laboratoria donne accès à 200 exemples dans vingt domaines. Pour les 100 derniers concepts, 28 renvois aux sources figées du cache, sans validation automatique.
-- 474 concepts dans 30 domaines, tous provisoires. 149 fiches avec observations ou renvois, 26 avec variantes. Les renvois ponctuels n’établissent pas à eux seuls le sens informatique.
+- Atelier de dessin propose douze outils avec infobulles, la palette, le zoom et une copie PNG. Chac permet de jouer avec les deux couleurs contre le programme local.
+- Laboratoria donne accès à 300 exemples dans trente domaines. Pour les 100 derniers concepts, 34 renvois aux sources figées du cache, sans validation automatique.
+- 574 concepts dans 40 domaines, tous provisoires. 183 fiches avec observations ou renvois, 26 avec variantes. Les renvois ponctuels n’établissent pas à eux seuls le sens informatique.
 - Contrôle ciblé des identifiants, chaînes et graphies. Cinq paires homographes à maintenir distinctes (Carte, Range, Chac, Rey, Dama). Les domaines séparent notamment cartes et échecs. Vérifier en relecture la proximité entre Navigator et Navigator Web, et entre Posta et Electronic posta. Les nouveaux libellés pédagogiques, dont Academie et Immersion, restent dans le catalogue en attente d’étude. Aucune attestation ajoutée.
 - Contrôle de référence par `npm run check`. Captures dans `test-results/`. La vérification de l’issue préremplie intercepte son URL sans envoi à GitHub. À poursuivre sur appareils réels et avec une relecture indépendante.
 

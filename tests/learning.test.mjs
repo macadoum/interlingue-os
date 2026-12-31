@@ -38,13 +38,13 @@ async function desk(t,path=''){
 test('Portail autonome, quatre exports cohérents et rechargement hors connexion',async t=>{
   const {p,l,click}=await desk(t,'dictionary.html')
   assert.equal(await l('.desktop').count(),0)
-  assert.equal(await l('.terms button').count(),474)
-  assert.equal(entries.length,474)
+  assert.equal(await l('.terms button').count(),574)
+  assert.equal(entries.length,574)
   const csv=parse(read('csv'),{columns:true})
   const po=gettext.po.parse(read('po'))
   const tbx=await p.evaluate(xml=>[...new DOMParser().parseFromString(xml,'application/xml').querySelectorAll('conceptEntry')].map(e=>e.id),read('tbx'))
   assert.deepEqual(tbx,entries.map(e=>e.id))
-  assert.equal(csv.length,474)
+  assert.equal(csv.length,574)
   for(const [i,e] of entries.entries()){
     assert.equal(e.status,'pending')
     assert.equal(csv[i].version,version)
@@ -70,7 +70,7 @@ test('Portail autonome, quatre exports cohérents et rechargement hors connexion
   await p.context().setOffline(true)
   await p.reload()
   await l('.terms').waitFor()
-  assert.equal(await p.evaluate(async()=> (await (await fetch('interlingue.json')).json()).entries.length),474)
+  assert.equal(await p.evaluate(async()=> (await (await fetch('interlingue.json')).json()).entries.length),574)
   await p.goto(url)
   await l('.desktop').waitFor()
   await p.setViewportSize({width:390,height:700})
@@ -272,12 +272,12 @@ test('Feuille éditable, paragraphes, raccourcis, infobulle et compatibilité .i
   assert.ok(await l('.wordLayout').evaluate(n=>n.scrollWidth<=n.clientWidth))
 })
 
-test('Laboratoria · vingt domaines et deux cents fiches contextualisées',async t=>{
+test('Laboratoria · trente domaines et trois cents fiches contextualisées',async t=>{
   const {p,l,click,launch}=await desk(t)
   const extra=entries.filter(e=>e.sample)
-  assert.equal(extra.length,200)
-  assert.equal(new Set(extra.map(e=>e.id)).size,200)
-  assert.equal(new Set(extra.map(e=>e.domain)).size,20)
+  assert.equal(extra.length,300)
+  assert.equal(new Set(extra.map(e=>e.id)).size,300)
+  assert.equal(new Set(extra.map(e=>e.domain)).size,30)
   assert.ok(extra.every(e=>e.context&&e.definition&&e.fr&&e.en&&e.ie))
   await launch('Laboratoria')
   await l('.labRows').waitFor()
@@ -286,6 +286,7 @@ test('Laboratoria · vingt domaines et deux cents fiches contextualisées',async
     await p.waitForFunction(s=>document.querySelector('.lab .pageBody h2').textContent===s,await tab.textContent())
     assert.equal(await l('.labRows button').count(),10)
   }
+  await click('.lab .side [data-term=Interfacie]')
   await click('.labRows [data-term=tooltip]')
   await l('.lab .lexSample').getByText('Bulle de information',{exact:true}).waitFor()
   await l('.lab').screenshot({path:'test-results/lab.png'})

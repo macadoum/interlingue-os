@@ -4,7 +4,7 @@
 
 Un référentiel libre de concepts informatiques en **Occidental-Interlingue** (`ie`), utilisable indépendamment de la simulation de bureau. Projet autonome associé à Cosmoglottism.
 
-Le bureau Elm en Interlingue réunit un panneau de configuration, des outils bureautiques, un navigateur fictif, des échanges simulés, quatre jeux et un dictionnaire de 474 concepts provisoires. Les données restent dans le navigateur. Ouvrir **Start** pour la liste complète.
+Le bureau Elm en Interlingue réunit un panneau de configuration, des outils bureautiques, un navigateur fictif, des échanges simulés, quatre jeux et un dictionnaire de 574 concepts provisoires. Les données restent dans le navigateur. Ouvrir **Start** pour la liste complète.
 
 ## Démarrer
 
@@ -25,10 +25,12 @@ Ouvrir http://127.0.0.1:8071 dans un navigateur. La première compilation télé
 
 - Dans **Processor de textu**, écrire sur la feuille, sélectionner un passage ou choisir un style pour la suite. Ctrl+B, Ctrl+I et Ctrl+U changent le style. Ctrl+F ouvre la recherche. Les menus donnent accès aux mêmes commandes. Survoler les boutons ou les parcourir au clavier pour afficher les infobulles. Le papier est continu, l’impression reste simulée.
 - Dans **Folie de calcules**, essayer **Exemple de budget**. Sélectionner D6 puis Σ pour additionner les nombres au-dessus. Le graphique suit la colonne active. Saisir une formule directement dans la grille ou dans la barre ƒx. Les flèches déplacent la sélection, les flèches horizontales passant à la cellule voisine en bout de texte. Le bouton + ajoute une feuille. Ctrl+S enregistre le classeur au format .ies.
+- Dans **Atelier de dessin**, choisir un outil à gauche. Survoler les commandes pour lire les infobulles. Un clic gauche sur la palette change la couleur du trait et un clic droit celle de la gomme. Maj contraint les formes et les lignes. Pour écrire, saisir une légende puis cliquer sur la toile. Ctrl+Z annule le dernier geste. Ctrl+S enregistre le dessin en .iep dans le bureau. **↓ PNG** télécharge une copie de 700 × 340 pixels sur l’appareil.
+- Dans **Chac**, sélectionner une pièce puis une case marquée. L’ordinateur répond hors ligne. **Intermediari** et **Comensante** permettent de changer de niveau et **Indication** suggère un coup. Le choix de l’autre couleur démarre une nouvelle partie. Pour roquer, déplacer le roi de deux cases. Lors d’une promotion, choisir la nouvelle pièce dans le panneau. La partie reprend automatiquement et **Defar** revient au tour précédent.
 - Dans **Liber celluls**, choisir une carte ou une suite décroissante de couleurs alternées, puis une destination surlignée. Les quatre cellules libres accueillent chacune une carte. Reconstituer chaque famille de l’as au roi sur les fondations. La partie reprend automatiquement. **Indication** propose un coup possible.
 - Dans **Lector multimedial → Video**, sélectionner un fichier local compatible avec le navigateur. Aucun clip n’est fourni. Le lecteur ne conserve pas le fichier après fermeture.
-- Dans **Start → Laboratoria**, explorer vingt panneaux et choisir un exemple. Le bouton **Dictionarium** ouvre sa fiche avec identifiant, domaine et version. Les valeurs sont fictives.
-- Ouvrir **Academie** pour les dix missions, les exercices et la progression. Choisir l’assistance dans sa barre d’outils. Les exercices privilégient les termes à revoir. Chac permet d’étudier les pièces. Dans Liber celluls la fiche de la carte reste disponible pendant la partie.
+- Dans **Start → Laboratoria**, explorer trente panneaux et choisir un exemple. Le bouton **Dictionarium** ouvre sa fiche avec identifiant, domaine et version. Les valeurs sont fictives.
+- Ouvrir **Academie** pour les dix missions, les exercices et la progression. Choisir l’assistance dans sa barre d’outils. Les exercices privilégient les termes à revoir. Les fiches des pièces de Chac et des cartes de Liber celluls restent accessibles pendant les parties.
 - Dans **Progress**, exporter le profil avant de changer de navigateur ou d’adresse. Le JSON contient aussi les documents enregistrés, messages et brouillons locaux. Le garder privé. Enregistrer ses travaux avant tout import. Le remplacement demande confirmation.
 - Dans **Dictionarium**, sélectionner une fiche pour l’ajouter à l’historique, puis ★ pour la conserver en favori. Le bouton **Aa** des fenêtres ou **Start → Revision lingual** permet d’inspecter une commande. Échap quitte ce mode.
 - Après le premier chargement et la mise en cache, le bureau fonctionne hors connexion. Utiliser la commande d’installation du navigateur si disponible. Après une reconstruction, fermer les onglets du site puis rouvrir pour activer le nouveau cache.
