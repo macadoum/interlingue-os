@@ -1,5 +1,10 @@
 # Historique
 
+## Non publié · Phase 02
+
+- Répertoire des sources, étude de 57 concepts, méthode de sélection et premier guide de localisation.
+- Recherche multilingue et vérification des attestations dans un cache local indépendant de la démonstration.
+
 ## 0.1.0 — 2026-12-30
 
 - Référentiel JSON autonome, schémas, registre vide et deux concepts de démonstration.

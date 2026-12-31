@@ -9,6 +9,8 @@
 
 ## Limites à conserver lors des extensions
 
+En phase 02, la projection de démonstration est limitée aux fiches `demo: true`. Le concept initial doit en faire partie. Le script de recherche et son cache sont indépendants de la construction.
+
 - Le modèle racine coordonnera fenêtres, fichiers et corbeille virtuels, presse-papiers, préférences système et graphiques, lexique, apprentissage, expérience, succès, records, sauvegardes et missions actives.
 - Chaque application ou jeu aura son propre modèle, ses messages, sa fonction de mise à jour et ses tests. Le parent traitera les demandes sur les ressources communes. Un événement de domaine comme « document enregistré » pourra informer missions et progression sans que le traitement de texte attribue de points.
 - Les opérations resteront dans la simulation. Les paramètres et fichiers réels de la machine sont hors périmètre. Pour la persistance, prévoir un profil local versionné, des migrations testées par version, un export volontaire et un import vérifié avant remplacement. Au besoin, des ports dédiés relieront Elm à IndexedDB. Garder décodage et migrations en Elm.
