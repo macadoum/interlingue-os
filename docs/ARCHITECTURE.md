@@ -17,6 +17,12 @@ Learn.elm définit les gains, missions et exercices. Main.elm relie les événem
 
 Writer.elm calcule les plages et les styles à partir du format IEOS/2. Le composant ie-paper de public/writer.js restitue les plages en nœuds texte et synchronise la sélection native en unités UTF-16. Les exemples du laboratoire proviennent du champ sample des fiches de lexicon/suite.json. Le champ context conserve la phrase d’usage en ie et definition la définition française.
 
+Les classeurs .ies conservent les clés de la première feuille. Le champ facultatif `_sheets` contient les autres feuilles sérialisées. Les formules se réfèrent à la feuille active et les 25 derniers états d’annulation sont conservés jusqu’au changement de feuille.
+
+Free.elm applique les règles de déplacement. Le champ `free.board` conserve la graine initiale et les coups. À la restauration, chaque coup est vérifié avant d’être rejoué. Les figures proviennent du dessin original court.svg.
+
+Le composant local-video ouvre un fichier vidéo choisi dans le navigateur. Il révoque son URL temporaire lors d’un changement de fichier ou à la fermeture. Le contenu reste hors du profil et du cache de l’application.
+
 ## Orientations historiques pour les extensions
 
 - Le modèle racine coordonnera fenêtres, fichiers et corbeille virtuels, presse-papiers, préférences système et graphiques, lexique, apprentissage, expérience, succès, records, sauvegardes et missions actives.

@@ -119,3 +119,49 @@ test('Serpente · croissance, pause, reprise, collision et record',async t=>{
   await l('.snake .status').getByText(/resultate · 1/).waitFor()
   assert.equal(await l('.snakePanel div strong').last().textContent(),'1')
 })
+
+test('Liber celluls · coup interdit, cellule, reprise, annulation et indice',async t=>{
+  const {p,l,open}=await desktop(t,'Liber celluls')
+  const top=i=>l('[data-pile="'+i+'"] button').last()
+  const id=await top(0).getAttribute('data-card')
+  await top(0).press('Enter')
+  await top(12).click()
+  assert.equal(await top(0).getAttribute('data-card'),id)
+  await l('[data-pile="8"] .target').click()
+  await p.waitForFunction(()=>JSON.parse(localStorage['interlingue-os.v1']).data['free.board'])
+  await p.reload()
+  await open('Liber celluls')
+  assert.equal(await top(8).getAttribute('data-card'),id)
+  await l('.freecell [data-term="edit.undo"]').click()
+  await l('[data-pile="8"] .freeEmpty').waitFor()
+  assert.equal(await top(0).getAttribute('data-card'),id)
+  await l('.freecell [data-term=freeHint]').click()
+  await l('.hinted').click()
+  await l('.freecell [data-term="edit.undo"]:enabled').waitFor()
+})
+
+test('Liber celluls · rejouer une partie légale et compléter les fondations',async t=>{
+  const {p,l,open}=await desktop(t,'Liber celluls')
+  // Seed 1. Each move encodes source * 1024 + length * 16 + destination.
+  const path=[1,2072,2071,7202,7197,7190,2103,5138,1049,1050,1042,1040,3089,
+    3089,3093,3101,10259,5152,5146,5149,7197,5147,5151,6175,3093,3103,10271,
+    1050,1053,11283,7195,7197,9245,3101,4114,1044,1040,7185,1063,5145,7218,
+    71,17,31,33,23,21,28,3088,3100,6163,6161,6172,10268,8220,5148,2076,7196,
+    28,6167,6162,6174,9246,3102,4135,4120,4127,4126,11294,7198,2078,7199,
+    2079,7198,2078,1054,7199,7196,4124,2112,2077]
+  await l('.freecell [data-term=freeHint]').click()
+  await l('.hinted').click()
+  await p.waitForFunction(()=>JSON.parse(localStorage['interlingue-os.v1']).data['free.board'])
+  await p.evaluate(path=>{
+    const profile=JSON.parse(localStorage['interlingue-os.v1'])
+    profile.data['free.board']=JSON.stringify(path)
+    localStorage['interlingue-os.v1']=JSON.stringify(profile)
+  },path)
+  await p.reload()
+  await open('Liber celluls')
+  await l('[data-term=finishGame]').click()
+  await l('.slotLabels').getByText(/52\/52/).waitFor()
+  assert.equal(await l('.cascade .playing').count(),0)
+  await l('.freecell [data-term="edit.undo"]').click()
+  await l('.slotLabels').getByText(/51\/52/).waitFor()
+})

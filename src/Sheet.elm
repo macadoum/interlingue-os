@@ -107,7 +107,7 @@ evaluate doc cell =
                 String.toFloat raw
 
         reference budget seen name args =
-            if List.member name [ "SUM", "SUMMA", "AVERAGE", "MEDIE" ] then
+            if List.member name [ "SUM", "SUMMA", "AVERAGE", "MEDIE", "MIN", "MAX" ] then
                 case args of
                     "(" :: start :: ":" :: end :: ")" :: rest ->
                         let
@@ -138,6 +138,12 @@ evaluate doc cell =
 
                         else if values == [] then
                             Nothing
+
+                        else if name == "MIN" then
+                            Just ( Maybe.withDefault 0 (List.minimum values), rest )
+
+                        else if name == "MAX" then
+                            Just ( Maybe.withDefault 0 (List.maximum values), rest )
 
                         else
                             Just ( List.sum values / toFloat (List.length values), rest )

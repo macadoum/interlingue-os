@@ -286,6 +286,9 @@ update action m =
                     else if legal m.board ( src, n, i ) then
                         apply ( src, n, i ) m
 
+                    else if i < 12 && picked /= Nothing && ordered group then
+                        choose
+
                     else
                         { current | notice = "freeBad" }
 

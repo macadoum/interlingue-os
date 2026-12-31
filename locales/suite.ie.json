@@ -188,6 +188,7 @@
   "quantity": "Quantitá",
   "tableCat": "Categorie",
   "tipSheet": "Selecte un cellul, poy scri un valor o un formule.",
+  "tip.worksheet": "Monstrar ti folie del libre de calcules.",
   "tip.sheet": "Ordinar data, calcular e crear diagrammas.",
   "tip.sum": "Calcular li summa del valores supra li cellul actual.",
   "tip.avg": "Calcular li medie del valores supra li cellul actual.",

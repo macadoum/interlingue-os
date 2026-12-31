@@ -1,5 +1,9 @@
 # Historique
 
+## Tableur, cartes et vidéo locale
+
+Le tableur dispose de commandes avec infobulles, de plusieurs feuilles, de styles de cellules, de fonctions MIN et MAX et d’un budget d’exemple. Liber celluls devient jouable avec cartes illustrées, indices et reprise. Le lecteur accepte les vidéos locales. Ajout de 100 fiches provisoires avec contexte, soit 474 concepts dans les quatre exports.
+
 ## Traitement de texte et vocabulaire
 
 Édition directe sur une feuille, styles, menus et infobulles. Cent nouvelles fiches provisoires avec exemples dans Laboratoria. Les quatre exports contiennent 374 concepts.

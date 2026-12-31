@@ -1,5 +1,9 @@
 # Décisions durables
 
+## Étape 04 · Classeur et médias
+
+Conserver le format IEOS/2 des documents existants. Les feuilles supplémentaires utilisent un champ facultatif. Pour les vidéos, laisser le navigateur lire uniquement le fichier choisi pendant la session. Le profil local ne contient aucune copie du média.
+
 ## Étape 02
 
 Conserver le profil local v1. Le navigateur et les échanges sont entièrement simulés. Les pièces jointes conservent une copie du document au moment de la sélection.

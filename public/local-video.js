@@ -2,6 +2,8 @@
 customElements.define('local-video',class extends HTMLElement {
   connectedCallback(){
     if(this.children.length)return
+    const heading=document.createElement('h2')
+    heading.textContent=this.dataset.heading
     const label=document.createElement('label')
     label.className='localVideo'
     label.textContent=this.dataset.label
@@ -19,10 +21,11 @@ customElements.define('local-video',class extends HTMLElement {
       this.release()
       error.textContent=''
       this.url=URL.createObjectURL(file.files[0])
+      heading.textContent=file.files[0].name
       player.src=this.url
     }
     label.append(file)
-    this.append(label,player,error)
+    this.append(heading,label,player,error)
     this.observer=new MutationObserver(()=>{if(this.closest('.window')?.hidden)player.pause()})
     this.observer.observe(this.closest('.window'),{attributes:true,attributeFilter:['hidden']})
   }

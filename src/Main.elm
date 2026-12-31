@@ -1315,16 +1315,16 @@ frame m w =
             btn m label msg [ A.class label, stop "mousedown" (D.succeed Noop), stop "dblclick" (D.succeed Noop) ] [ text glyph ]
 
         title =
-            if a == Extra "writer" then
-                (if tmp "writer.dirty" m == "1" then
+            if a == Extra "writer" || a == Extra "sheet" then
+                (if tmp (k ++ ".dirty") m == "1" then
                     "* "
 
                  else
                     ""
                 )
-                    ++ docName "writer" m
+                    ++ docName k m
                     ++ " — "
-                    ++ t m "writer"
+                    ++ t m k
 
             else if a == Notes then
                 (if m.dirty then
@@ -2533,7 +2533,7 @@ loadDoc k id fields m =
                     [ ( "undo", "" ), ( "redo", "" ), ( "selection", "" ), ( "preview", "" ), ( "writerFind", "" ), ( "typingStyle", "" ) ]
 
                 "sheet" ->
-                    [ ( "active", "A1" ) ]
+                    [ ( "active", "A1" ), ( "sheetPage", "" ), ( "sheetUndo", "" ), ( "sheetRedo", "" ), ( "chart", "" ), ( "cellEditing", "" ) ]
 
                 "paint" ->
                     [ ( "paintStart", "" ) ]
@@ -3981,8 +3981,24 @@ writerView m =
 
 sheetView m =
     let
-        doc =
+        trLabel =
+            t m
+
+        book =
             docFields "sheet" m
+
+        other =
+            unpackList (get "_sheets" book)
+
+        page =
+            clamp 0 (List.length other) (int (tmp "sheetPage" m))
+
+        doc =
+            if page == 0 then
+                Dict.remove "_sheets" book
+
+            else
+                unpack (at (page - 1) other)
 
         active =
             tmpDef "active" "A1" m
@@ -3996,13 +4012,95 @@ sheetView m =
         cols =
             List.range 0 (Sheet.dimension "cols" doc - 1)
 
+        history k =
+            unpackList (tmp k m)
+
+        push k =
+            packList (List.take 25 (pack doc :: history k))
+
+        save data =
+            let
+                updated =
+                    if page == 0 then
+                        if List.isEmpty other then
+                            data
+
+                        else
+                            Dict.insert "_sheets" (packList other) data
+
+                    else
+                        Dict.insert "_sheets" (packList (replaceAt (page - 1) (pack data) other)) book
+            in
+            editDoc "sheet" updated
+
+        commit data =
+            save data >> put [ ( "sheetUndo", push "sheetUndo" ), ( "sheetRedo", "" ) ]
+
+        travel keyName target r =
+            case history keyName of
+                [] ->
+                    r
+
+                prev :: rest ->
+                    let
+                        prior =
+                            unpack prev
+
+                        ref =
+                            Sheet.address (min x (Sheet.dimension "cols" prior - 1)) (min y (Sheet.dimension "rows" prior - 1))
+                    in
+                    save prior r
+                        |> put
+                            [ ( keyName, packList rest )
+                            , ( target, push target )
+                            , ( "active", ref )
+                            , ( "cellEditing"
+                              , if tmp "cellEditing" m == ref then
+                                    ref
+
+                                else
+                                    ""
+                              )
+                            ]
+
+        undo =
+            travel "sheetUndo" "sheetRedo"
+
+        redo =
+            travel "sheetRedo" "sheetUndo"
+
+        switch i =
+            put [ ( "sheetPage", num i ), ( "active", "A1" ), ( "sheetUndo", "" ), ( "sheetRedo", "" ), ( "chart", "" ), ( "cellEditing", "" ) ]
+
+        addPage =
+            editDoc "sheet" (Dict.insert "_sheets" (packList (other ++ [ "{}" ])) book) >> switch (List.length other + 1)
+
+        changePage i =
+            let
+                name =
+                    trLabel "worksheet" ++ " " ++ num (i + 1)
+            in
+            button
+                [ A.attribute "data-term" name
+                , A.attribute "data-tip" (tip m "worksheet")
+                , A.classList [ ( "chosen", page == i ) ]
+                , H.onClick
+                    (if page == i then
+                        Noop
+
+                     else
+                        Run (switch i)
+                    )
+                ]
+                [ text name ]
+
         updateCell k v r =
             let
                 data =
                     Dict.insert k v doc
 
                 result =
-                    editDoc "sheet" data r
+                    commit data r
             in
             if List.member k [ "A1", "A2" ] && String.toFloat v /= Nothing then
                 step "number" result
@@ -4014,7 +4112,7 @@ sheetView m =
                 result
 
         move axis delta =
-            editDoc "sheet"
+            commit
                 (Sheet.shift axis
                     (if axis == "cols" then
                         x
@@ -4025,94 +4123,198 @@ sheetView m =
                     delta
                     doc
                 )
-                >> put [ ( "active", "A1" ) ]
+                >> put [ ( "active", "A1" ), ( "cellEditing", "" ) ]
+
+        cursor i j keyName shiftKey start end value =
+            let
+                focus u v =
+                    ( FocusCell (Sheet.address (modBy (List.length cols) u) (modBy (List.length rows) v)), True )
+
+                stepBy =
+                    if shiftKey then
+                        -1
+
+                    else
+                        1
+            in
+            case keyName of
+                "Enter" ->
+                    focus i (j + stepBy)
+
+                "ArrowLeft" ->
+                    if start == 0 && end == 0 then
+                        focus (i - 1) j
+
+                    else
+                        ( Noop, False )
+
+                "ArrowRight" ->
+                    if start == end && end == String.length value then
+                        focus (i + 1) j
+
+                    else
+                        ( Noop, False )
+
+                "ArrowDown" ->
+                    focus i (j + 1)
+
+                "ArrowUp" ->
+                    focus i (j - 1)
+
+                _ ->
+                    ( Noop, False )
 
         cell j i =
             let
                 ref =
                     Sheet.address i j
 
-                current =
-                    ref == active
+                value =
+                    Sheet.evaluate doc ref
 
-                selectCell =
-                    Run (put [ ( "active", ref ) ])
+                attr k =
+                    get (ref ++ ":" ++ k) doc
+
+                numeric =
+                    String.toFloat value /= Nothing
+
+                alignment =
+                    fallback
+                        (if numeric then
+                            "right"
+
+                         else
+                            "left"
+                        )
+                        (attr "align")
             in
-            td [ A.classList [ ( "active", current ) ] ]
+            td [ A.classList [ ( "active", ref == active ), ( "cellError", value == "#ERR" ) ] ]
                 [ input
                     [ A.id ("cell-" ++ ref)
                     , A.attribute "aria-label" ref
+                    , A.autocomplete False
+                    , A.spellcheck False
                     , A.value
-                        (if current then
+                        (if tmp "cellEditing" m == ref then
                             get ref doc
 
                          else
-                            Sheet.evaluate doc ref
+                            value
                         )
+                    , A.style "text-align" alignment
+                    , A.style "font-family" (fallback "Arial" (attr "font"))
+                    , A.style "font-size" (fallback "14" (attr "size") ++ "px")
                     , A.style "font-weight"
-                        (if get (ref ++ ":bold") doc == "1" then
+                        (if attr "bold" == "1" then
                             "bold"
 
                          else
                             "normal"
                         )
-                    , A.style "color" (fallback "#142642" (get (ref ++ ":color") doc))
-                    , H.onFocus selectCell
-                    , H.onInput (\v -> Run (updateCell ref v))
-                    , H.on "keydown"
-                        (D.map
-                            (\k ->
-                                if k == "Enter" then
-                                    FocusCell (Sheet.address i (modBy (List.length rows) (j + 1)))
+                    , A.style "font-style"
+                        (if attr "italic" == "1" then
+                            "italic"
 
-                                else
-                                    Noop
-                            )
-                            (D.field "key" D.string)
+                         else
+                            "normal"
                         )
+                    , A.style "text-decoration"
+                        (if attr "underline" == "1" then
+                            "underline"
+
+                         else
+                            "none"
+                        )
+                    , A.style "color" (fallback "#142642" (attr "color"))
+                    , A.style "background-color" (fallback "#ffffff" (attr "fill"))
+                    , stop "focus" (D.succeed (Run (put [ ( "active", ref ), ( "cellEditing", ref ) ])))
+                    , stop "blur" (D.succeed (Run (put [ ( "cellEditing", "" ) ])))
+                    , stop "input" (D.map (\v -> Run (updateCell ref v)) H.targetValue)
+                    , H.preventDefaultOn "keydown" (D.map5 (cursor i j) (D.field "key" D.string) (D.field "shiftKey" D.bool) (D.at [ "target", "selectionStart" ] D.int) (D.at [ "target", "selectionEnd" ] D.int) H.targetValue)
                     ]
                     []
                 ]
 
         row j =
-            tr [] (th [] [ text (num (j + 1)) ] :: List.map (cell j) cols)
+            tr [] (th [ A.classList [ ( "currentHead", j == y ) ] ] [ text (num (j + 1)) ] :: List.map (cell j) cols)
+
+        col i =
+            th [ A.classList [ ( "currentHead", i == x ) ] ] [ text (String.left 1 (Sheet.address i 0)) ]
 
         tool k axis delta =
-            button
-                [ H.onClick (Run (move axis delta))
-                , A.title
-                    (t m
-                        (if delta == 1 then
-                            "insert"
-
-                         else
-                            "file.delete"
-                        )
-                    )
-                ]
-                [ text
-                    (t m k
+            let
+                label =
+                    trLabel k
                         ++ (if delta == 1 then
                                 " +"
 
                             else
                                 " −"
                            )
+
+                add =
+                    delta == 1
+
+                limit =
+                    if axis == "rows" then
+                        80
+
+                    else
+                        26
+
+                size =
+                    Sheet.dimension axis doc
+            in
+            button
+                [ A.attribute "data-term" k
+                , A.attribute "aria-label" label
+                , A.attribute "data-tip"
+                    (trLabel
+                        (if add then
+                            "insert"
+
+                         else
+                            "file.delete"
+                        )
+                        ++ " · "
+                        ++ hint m k
                     )
+                , A.disabled
+                    (if add then
+                        size >= limit
+
+                     else
+                        size <= 1
+                    )
+                , stop "click" (D.succeed (Run (move axis delta)))
                 ]
+                [ text label ]
 
         aggregate fn =
-            if y == 0 then
+            let
+                values =
+                    List.reverse (List.take y rows)
+
+                start =
+                    values |> List.filter (\j -> String.toFloat (Sheet.evaluate doc (Sheet.address x j)) == Nothing) |> List.head |> Maybe.map ((+) 1) |> Maybe.withDefault 0
+            in
+            if start >= y then
                 notify "bad"
 
             else
-                updateCell active ("=" ++ fn ++ "(" ++ Sheet.address x 0 ++ ":" ++ Sheet.address x (y - 1) ++ ")")
-
-        bold =
-            active ++ ":bold"
+                updateCell active ("=" ++ fn ++ "(" ++ Sheet.address x start ++ ":" ++ Sheet.address x (y - 1) ++ ")")
 
         graph =
             tmp "chart" m == "1"
+
+        gridLines =
+            tmp "noGrid" m /= "1"
+
+        showChart =
+            put [ ( "chart", flag (not graph) ) ]
+
+        current =
+            Sheet.evaluate doc active
 
         dataRows =
             List.filterMap
@@ -4129,24 +4331,179 @@ sheetView m =
             Maybe.withDefault 1 (List.maximum (List.map (abs << Tuple.second) dataRows))
 
         plot ( ref, v ) =
-            line [ text ref, div [ A.class "plot", A.style "width" (String.fromFloat (abs v * 70 / max 0.000001 peak) ++ "%") ] [], text (String.fromFloat v) ]
+            line [ strong [] [ text ref ], div [ A.class "plot", A.style "width" (String.fromFloat (abs v * 68 / max 0.000001 peak) ++ "%") ] [], text (String.fromFloat v) ]
+
+        sample =
+            let
+                head i value =
+                    [ ( i ++ "1", trLabel value ), ( i ++ "1:fill", "#176e52" ), ( i ++ "1:color", "#ffffff" ), ( i ++ "1:bold", "1" ) ]
+
+                item j label countItems cost =
+                    [ ( "A" ++ j, trLabel label ), ( "B" ++ j, countItems ), ( "C" ++ j, cost ), ( "D" ++ j, "=B" ++ j ++ "*C" ++ j ) ]
+            in
+            commit (Dict.fromList (head "A" "tableCat" ++ head "B" "quantity" ++ head "C" "costLabel" ++ head "D" "totalLabel" ++ item "2" "rent" "1" "420" ++ item "3" "travelCost" "4" "35" ++ item "4" "supplies" "3" "18" ++ [ ( "A5", trLabel "totalLabel" ), ( "D5", "=SUMMA(D2:D4)" ), ( "D5:bold", "1" ), ( "D5:fill", "#d3eddf" ), ( "A5:bold", "1" ) ])) >> put [ ( "active", "D5" ), ( "chart", "" ) ]
+
+        style k =
+            get (active ++ ":" ++ k) doc
+
+        fmt k value =
+            commit (Dict.insert (active ++ ":" ++ k) value doc)
+
+        group =
+            box "toolGroup"
+
+        sheetIcon k glyph message chosen disabled =
+            btn m k message [ A.disabled disabled, A.classList [ ( "chosen", chosen ) ] ] [ span [] [ text glyph ] ]
+
+        action k glyph msg =
+            sheetIcon k glyph msg False False
+
+        toggle k glyph =
+            sheetIcon k glyph (Run (fmt k (flag (style k /= "1")))) (style k == "1") False
+
+        align k =
+            sheetIcon k
+                "≡"
+                (Run (fmt "align" k))
+                (fallback
+                    (if String.toFloat current == Nothing then
+                        "left"
+
+                     else
+                        "right"
+                    )
+                    (style "align")
+                    == k
+                )
+                False
+
+        attrs k name =
+            [ A.attribute "data-term" name, A.attribute "data-tip" (tip m name), A.attribute "aria-label" (trLabel name), H.onInput (\v -> Run (fmt k v)) ]
+
+        choose k name defaultValue choices =
+            select (attrs k name) (List.map (\v -> option [ A.value v, A.selected (fallback defaultValue (style k) == v) ] [ text v ]) choices)
+
+        color k name defaultValue =
+            input (A.type_ "color" :: A.value (fallback defaultValue (style k)) :: attrs k name) []
+
+        commands =
+            box "wordTools"
+                [ group [ action "new" "📄" (Run (guardDoc "sheet" (loadDoc "sheet" "" Dict.empty))), action "file.open" "📂" (Show (PickFor "sheet")), action "file.save" "💾" (Run (saveDoc "sheet")), action "file.save_as" "✎" (Show (SaveFor "sheet")) ]
+                , group [ sheetIcon "edit.undo" "↶" (Run undo) False (history "sheetUndo" == []), sheetIcon "edit.redo" "↷" (Run redo) False (history "sheetRedo" == []), action "clearCell" "⌫" (Run (updateCell active "")) ]
+                , group [ tool "row" "rows" 1, tool "row" "rows" -1, tool "column" "cols" 1, tool "column" "cols" -1 ]
+                , group [ sheetIcon "gridlines" "▦" (Run (put [ ( "noGrid", flag gridLines ) ])) gridLines False, sheetIcon "chart" "📊" (Run showChart) graph False ]
+                , cmd m
+                    "tableSample"
+                    (if Dict.isEmpty doc then
+                        Run sample
+
+                     else
+                        Show (Ask "sampleQuestion" (Run sample))
+                    )
+                ]
+
+        formats =
+            box "wordTools formats"
+                [ group [ choose "font" "font" "Arial" [ "Arial", "Georgia", "Consolas", "Verdana", "Tahoma" ], choose "size" "fontSize" "14" [ "10", "12", "14", "16", "18", "20", "24", "28", "32" ] ]
+                , group [ toggle "bold" "G", toggle "italic" "I", toggle "underline" "S", color "color" "ink" "#142642", color "fill" "bgCell" "#ffffff" ]
+                , group (List.map align [ "left", "center", "right" ])
+                , group [ action "sum" "Σ" (Run (aggregate "SUMMA")), act m "avg" (aggregate "MEDIE"), act m "minimum" (aggregate "MIN"), act m "maximum" (aggregate "MAX") ]
+                ]
+
+        formula =
+            box "formulaLine"
+                [ strong [] [ text active ]
+                , em [ A.attribute "data-tip" (tip m "formulaBar") ] [ text "ƒx" ]
+                , input
+                    [ A.attribute "aria-label" (trLabel "formulaBar")
+                    , A.attribute "data-tip" (tip m "formulaBar")
+                    , A.value (get active doc)
+                    , H.onInput (\v -> Run (updateCell active v))
+                    , H.preventDefaultOn "keydown"
+                        (D.map
+                            (\v ->
+                                if v == "Enter" then
+                                    ( FocusCell active, True )
+
+                                else
+                                    ( Noop, False )
+                            )
+                            (D.field "key" D.string)
+                        )
+                    ]
+                    []
+                , output [] [ text current ]
+                ]
     in
-    box "layout"
-        [ docBar "sheet" m
-        , bar [ tool "row" "rows" 1, tool "row" "rows" -1, tool "column" "cols" 1, tool "column" "cols" -1, pickButton (t m "bold") (get bold doc == "1") (Run (updateCell bold (flag (get bold doc /= "1")))), input [ A.type_ "color", A.value (fallback "#142642" (get (active ++ ":color") doc)), H.onInput (\v -> Run (updateCell (active ++ ":color") v)) ] [], act m "sum" (aggregate "SUMMA"), act m "avg" (aggregate "MEDIE"), act m "chart" (put [ ( "chart", flag (not graph) ) ]) ]
-        , box "address" [ strong [] [ text active ], field (t m "formula") (get active doc) (updateCell active), output [] [ text (Sheet.evaluate doc active) ] ]
-        , if graph then
-            pageBody
-                (if List.isEmpty dataRows then
-                    [ labelText m "none" ]
+    div
+        [ A.class "layout calcBook"
+        , H.preventDefaultOn "keydown"
+            (D.map3
+                (\ctrl shiftKey k ->
+                    if ctrl then
+                        case String.toLower k of
+                            "z" ->
+                                ( Run
+                                    (if shiftKey then
+                                        redo
+
+                                     else
+                                        undo
+                                    )
+                                , True
+                                )
+
+                            "y" ->
+                                ( Run redo, True )
+
+                            "b" ->
+                                ( Run (fmt "bold" (flag (style "bold" /= "1"))), True )
+
+                            "i" ->
+                                ( Run (fmt "italic" (flag (style "italic" /= "1"))), True )
+
+                            "u" ->
+                                ( Run (fmt "underline" (flag (style "underline" /= "1"))), True )
+
+                            _ ->
+                                ( Noop, False )
+
+                    else
+                        ( Noop, False )
+                )
+                (D.field "ctrlKey" D.bool)
+                (D.field "shiftKey" D.bool)
+                (D.field "key" D.string)
+            )
+        ]
+        [ commands
+        , formats
+        , formula
+        , box "sheetBody"
+            [ box
+                (if gridLines then
+                    "grid"
 
                  else
-                    List.map plot dataRows
+                    "grid noGrid"
                 )
+                [ table [] [ thead [] [ tr [] (th [] [ text "◢" ] :: List.map col cols) ], tbody [] (List.map row rows) ] ]
+            , if graph then
+                box "chartPane"
+                    (line [ strong [] [ text (trLabel "chart" ++ " · " ++ String.left 1 active) ], action "file.close" "×" (Run showChart) ]
+                        :: (if List.isEmpty dataRows then
+                                [ labelText m "none" ]
 
-          else
-            box "grid" [ table [] [ thead [] [ tr [] (th [] [] :: List.map (\i -> th [] [ text (String.left 1 (Sheet.address i 0)) ]) cols) ], tbody [] (List.map row rows) ] ]
-        , box "status" [ labelText m "formulaHint" ]
+                            else
+                                List.map plot dataRows
+                           )
+                    )
+
+              else
+                blank
+            ]
+        , box "sheetTabs" (List.map changePage (List.range 0 (List.length other)) ++ [ action "addSheet" "+" (Run addPage) ])
+        , box "status" [ strong [] [ labelText m "tableReady" ], span [] [ labelText m "formulaHint" ], span [] [ text (num (List.length rows) ++ " × " ++ num (List.length cols)) ] ]
         ]
 
 
@@ -4728,7 +5085,7 @@ mediaView m =
             List.map (\k -> pickButton (t m k) (track == k) (Run (play k))) [ "rain", "wind", "video" ]
     in
     if track == "video" then
-        shell tracks [ h2 [] [ text "Rick Astley · Never Gonna Give You Up" ], p [] [ labelText m "selectVideo" ], Html.node "local-video" [ A.attribute "data-label" (t m "fileVideo"), A.attribute "data-error" (t m "videoError") ] [] ]
+        shell tracks [ p [] [ labelText m "selectVideo" ], Html.node "local-video" [ A.attribute "data-heading" "Rick Astley · Never Gonna Give You Up", A.attribute "data-label" (t m "fileVideo"), A.attribute "data-error" (t m "videoError") ] [] ]
 
     else
         shell tracks
