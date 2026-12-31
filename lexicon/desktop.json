@@ -1,0 +1,116 @@
+[
+  {
+    "id": "desktop.files",
+    "fr": "Explorateur de fichiers",
+    "en": "File explorer",
+    "status": "pending"
+  },
+  {
+    "id": "desktop.notes",
+    "fr": "Bloc-notes",
+    "en": "Notepad",
+    "status": "pending"
+  },
+  {
+    "id": "desktop.calc",
+    "fr": "Calculatrice",
+    "en": "Calculator",
+    "status": "pending"
+  },
+  {
+    "id": "desktop.display",
+    "fr": "Affichage",
+    "en": "Display",
+    "status": "pending"
+  },
+  {
+    "id": "desktop.lex",
+    "fr": "Dictionnaire",
+    "en": "Dictionary",
+    "status": "pending"
+  },
+  {
+    "id": "desktop.start",
+    "fr": "Démarrer",
+    "en": "Start",
+    "status": "pending"
+  },
+  {
+    "id": "desktop.mini",
+    "fr": "Réduire",
+    "en": "Minimize",
+    "status": "pending"
+  },
+  {
+    "id": "desktop.max",
+    "fr": "Agrandir",
+    "en": "Maximize",
+    "status": "pending"
+  },
+  {
+    "id": "desktop.restore",
+    "fr": "Restaurer",
+    "en": "Restore window",
+    "status": "pending"
+  },
+  {
+    "id": "desktop.light",
+    "fr": "Luminosité",
+    "en": "Brightness",
+    "status": "pending"
+  },
+  {
+    "id": "desktop.paper",
+    "fr": "Fond d’écran",
+    "en": "Wallpaper",
+    "status": "pending"
+  },
+  {
+    "id": "desktop.props",
+    "fr": "Propriétés",
+    "en": "Properties",
+    "status": "pending"
+  },
+  {
+    "id": "desktop.help",
+    "fr": "Aide linguistique",
+    "en": "Language help",
+    "status": "pending"
+  },
+  {
+    "id": "desktop.new",
+    "fr": "Nouveau",
+    "en": "New",
+    "status": "pending"
+  },
+  {
+    "id": "desktop.folder",
+    "fr": "Nouveau dossier",
+    "en": "New folder",
+    "status": "pending"
+  },
+  {
+    "id": "desktop.docs",
+    "fr": "Documents",
+    "en": "Documents",
+    "status": "pending"
+  },
+  {
+    "id": "desktop.color",
+    "fr": "Couleur des fenêtres",
+    "en": "Window color",
+    "status": "pending"
+  },
+  {
+    "id": "desktop.up",
+    "fr": "Dossier parent",
+    "en": "Parent folder",
+    "status": "pending"
+  },
+  {
+    "id": "desktop.text",
+    "fr": "Document texte",
+    "en": "Text document",
+    "status": "pending"
+  }
+]

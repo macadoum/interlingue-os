@@ -1,25 +1,86 @@
-body {
-  margin: 8vh auto;
-  padding: 0 1.25rem;
-  max-width: 36rem;
-  color: #162f42;
-  background: #f7f9fa;
-  font: 1.05rem/1.5 system-ui, sans-serif;
-}
-h1, h2 { margin-bottom: 0; line-height: 1.2; }
-h2 { margin-top: 2rem; font-size: 1.2rem; }
-button {
-  background: white;
-  color: #114f6c;
-  border: 1px solid;
-  border-radius: .25rem;
-  padding: .5rem 1rem;
-  margin: 0 .5rem 1rem 0;
-  font: inherit;
-  cursor: pointer;
-}
-button[aria-pressed=true] { background: #114f6c; color: white; }
-:focus-visible { outline: 3px solid #a84208; outline-offset: 3px; }
-span { display: inline-block; margin-right: 1.5rem; }
-footer { margin-top: 3rem; font-size: .85rem; }
-a { color: #114f6c; }
+*{box-sizing:border-box}
+body{margin:0;overflow:hidden;font:14px Tahoma,"Segoe UI",sans-serif;color:#142642}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:1px solid transparent;padding:5px 8px;border-radius:3px}
+button:hover:not(:disabled){background-color:#ffedb5;border-color:#e4ac4d}
+button:active{box-shadow:inset 1px 2px 3px #0004}
+button:disabled{opacity:.5;cursor:default}
+button:focus-visible{outline:2px dotted #143469;outline-offset:-3px}
+[hidden]{display:none!important}
+img{width:21px;height:21px;vertical-align:middle;flex:none;pointer-events:none}
+.desktop{height:100dvh;position:relative;overflow:hidden;user-select:none;isolation:isolate}
+.hills{background:#359bea url(hills.svg) center/100% 100%}
+.sunset{background:linear-gradient(#ff814452,#f453255e),url(hills.svg) center/100% 100%;background-blend-mode:hard-light}
+.sea{background:radial-gradient(ellipse at 70% 22%,#50cef7,#087dd9 50%,#08368d)}
+.blue{--h:218}.green{--h:158}.purple{--h:263}
+.desktop,.preview{--rim:hsl(var(--h) 91% 40%);--mid:hsl(var(--h) 92% 49%);--hi:hsl(var(--h) 99% 69%);--shine:linear-gradient(#badfff 0%,var(--hi) 5%,var(--mid) 17%,var(--rim) 82%,var(--mid) 96%,var(--rim))}
+.brand{display:flex;align-items:center;position:absolute;right:6%;top:9%;font:italic 600 clamp(24px,3vw,54px) "Trebuchet MS",sans-serif;letter-spacing:-.05em;color:white;text-shadow:1px 3px 4px #08459390}
+.brand em{font-size:.64em;vertical-align:top;margin-left:4px;color:#ffef83}
+.brand img{width:1.55em;height:1.55em;filter:drop-shadow(1px 3px 2px #004a9377)}
+.shortcuts{position:absolute;top:15px;left:8px;display:flex;flex-flow:column wrap;gap:7px;max-height:calc(100% - 62px)}
+.shortcuts button{width:108px;min-height:91px;color:white;text-shadow:1px 1px 2px #001c47,0 1px 4px #002959;display:flex;align-items:center;flex-direction:column;gap:4px;font-weight:600;line-height:1.18}
+.shortcuts img{width:50px;height:50px;filter:drop-shadow(2px 3px 2px #00336380)}
+.shortcuts button:hover:not(:disabled),.shortcuts button:focus-visible{background:#2776cd66;border-color:#d6edffad}
+.bar,.tasks,.tray,.start,.tasks button,.title,.banner,.base,.address,.buttons,.toolbar,.help,.programs button,.tree button,.picker button{display:flex;align-items:center}
+.bar{position:absolute;bottom:0;height:42px;width:100%;background:var(--shine);z-index:20;color:white;box-shadow:0 -1px 3px #102e6770}
+.start{align-self:stretch;font:bold italic 21px "Trebuchet MS",sans-serif;border:0;border-radius:0 16px 16px 0;background:linear-gradient(#bdec98,#5cb948 14%,#33952f 52%,#267d20 84%,#60ba49);box-shadow:inset -4px 0 5px #176723,2px 0 4px #062c89;padding:0 24px 0 12px;gap:6px;text-shadow:1px 2px 2px #174c11}
+.start img{width:32px;height:32px}.start:hover,.title button:hover{filter:brightness(1.16)}
+.tasks{flex:1;min-width:0;gap:4px;padding:0 10px}
+.tasks button{min-width:0;max-width:180px;flex:1;gap:5px;background:linear-gradient(var(--hi),var(--mid));box-shadow:inset 1px 1px #ffffff66,1px 1px 2px #001e5c;white-space:nowrap;font-size:13px}
+.tasks .current{background:var(--rim);box-shadow:inset 2px 2px 5px #001347aa}
+.tasks button:hover:not(:disabled){background:var(--hi)}
+.tasks span,.title span,.address span,.listing span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tray{height:100%;gap:13px;padding:0 16px;background:linear-gradient(#80dfff,#12a8ef 16%,#078cd3 85%,#0876b4);box-shadow:inset 2px 0 3px #00477b;font-size:13px;text-shadow:1px 1px #036499}
+.tray button{border-radius:50%;border:1px solid white;padding:0;height:21px;width:21px;font-weight:bold;opacity:.65}.tray .enabled{background:#1466ce;opacity:1}.tray button:hover{color:#134}
+.startmenu,.context,.toast,.dialog,.window{position:absolute;box-shadow:3px 6px 15px #00173766;overflow:hidden}
+.startmenu{z-index:25;bottom:41px;width:min(320px,100%);background:var(--rim);border:2px solid var(--rim);border-radius:10px 10px 0 0;max-height:calc(100% - 41px);overflow:auto}
+.banner,.base,.title{background:var(--shine);color:white;text-shadow:1px 1px 2px #002150;font-weight:bold}
+.banner{font-size:20px;gap:10px;padding:10px;border-bottom:3px solid orange}.banner img{width:43px;height:43px}
+.base{justify-content:space-between;padding:6px;font-size:12px}.base button:hover{color:#134}
+.programs{background:linear-gradient(90deg,white 0 71%,#e0efff);padding:6px}
+.programs button,.picker button{gap:12px;width:100%;font-weight:bold;text-align:left}.programs img{width:36px;height:36px}
+.context{z-index:27;width:206px;border:1px solid #66798d;background:white;padding:3px;max-height:90%;overflow:auto}
+.context button,.terms button,.tree button{text-align:left;width:100%;border-radius:0;overflow-wrap:anywhere}
+.context button:hover:not(:disabled),.programs button:hover:not(:disabled),button.chosen:not(:disabled){background:#2866bd;color:white;border-color:transparent}
+.toast{z-index:29;right:12px;bottom:52px;background:#fffbd8;border:1px solid #564d25;padding:12px 18px;border-radius:8px}
+.window,.dialog{display:flex;flex-direction:column;background:#f1efe3;border:3px solid var(--rim);border-top:0;border-radius:9px 9px 4px 4px;box-shadow:2px 5px 14px #00236460}
+.title{height:34px;flex:none;gap:3px;padding:3px 3px 3px 6px;margin:0 -2px;cursor:move}
+.title img{margin-right:4px}.title span{flex:1}
+.inactive{border-color:#7199ce}.inactive .title{background:linear-gradient(#a6cafe,#628ad4 23%,#719ce0)}
+.title button{height:24px;width:25px;padding:0;background:linear-gradient(135deg,#9ec4ff,var(--mid) 60%,var(--hi));border:1px solid white;border-radius:4px;font:bold 20px/19px Arial;box-shadow:1px 1px 1px #002769}
+.title button:last-child{background:linear-gradient(135deg,#ffb992,#dc3915 60%,#ff8650)}
+.resize{position:absolute;bottom:0;right:0;width:16px;height:16px;cursor:nwse-resize;background:repeating-linear-gradient(135deg,transparent 0 2px,#7d8193 2px 3px,#fff 3px 4px);clip-path:polygon(100% 0,100% 100%,0 100%)}
+.content,.layout{flex:1;min-height:0;display:flex;flex-direction:column;overflow:auto;container-type:inline-size}
+.toolbar,.address,.status{padding:4px 6px;border-bottom:1px solid #c8c4b8;box-shadow:inset 0 1px white;gap:2px;flex:none;font-size:13px}
+.toolbar{flex-wrap:wrap}.toolbar button{padding:4px 6px}
+.address{gap:8px}.address span,.address input{flex:1;background:white;padding:4px;border:1px solid #859dbc}
+.split{flex:1;display:flex;background:white;min-height:65px;border:1px inset #fff}
+.tree,.terms{width:32%;background:linear-gradient(#e9f2ff,#bfd5f7);border-right:1px solid #8eabc9;overflow:auto;padding:5px 0}
+.tree button{gap:5px}
+.listing,.definition{flex:1;min-width:0;padding:12px;overflow:auto}
+.listing button{display:inline-flex;flex-direction:column;align-items:center;width:108px;gap:4px;vertical-align:top}.listing span{max-width:100%}.listing img{width:44px;height:44px}.cut{opacity:.5}
+.status{font-size:12px;white-space:pre;padding-left:9px;border-top:1px solid #bbb}
+input,textarea,select{min-width:0;padding:5px;border:1px solid #8199b6;background:white;accent-color:var(--rim)}
+textarea{resize:none}.notes textarea{flex:1;font:16px/1.45 Consolas,monospace;padding:10px}
+.calculator{padding:14px;min-height:294px;display:flex;flex-direction:column;flex:1}
+.screen{background:#f7fff1;box-shadow:inset 1px 2px 4px #6c837b;border:1px solid #77898a;text-align:right;padding:6px;font:24px Consolas,monospace;overflow:auto;user-select:text}
+.screen small{display:block;height:16px;font-size:14px}
+.pad{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;flex:1;margin-top:12px}
+.buttons button,.pad button,.settings>button{background:linear-gradient(white,#e4e0d4);border:1px solid #526985;box-shadow:inset 1px 1px white;padding:5px 12px}
+.pad button{font:bold 18px Tahoma;color:#073297}.pad .op{color:#b6230f}.pad button:last-child{grid-column:span 2}
+.buttons button:hover,.pad button:hover,.settings>button:hover{box-shadow:inset 0 0 0 2px #ffc754}
+.settings,.fields{padding:16px}
+.preview{margin:auto;width:230px;height:135px;border:7px ridge #b4bbcb;border-radius:7px;display:grid;place-items:center}
+.sample{background:#f4f2e7;border:2px solid var(--rim);height:64px;width:112px}.sample .title{height:23px;font-size:12px}
+label,.buttons{display:flex;align-items:center;gap:8px;margin:14px 0}
+label span{min-width:36%}label input,label select{flex:1;max-width:64%}
+.buttons{justify-content:flex-end;margin-bottom:0}
+.definition{user-select:text;padding:18px;overflow-wrap:anywhere}
+.definition h2{color:#144899;margin:0 0 10px}
+.badge{color:#814608;background:#fff1b7;border:1px solid #ebc162;border-radius:4px;padding:2px 6px;font-size:12px}
+.definition label{display:block;border-top:1px solid #ccdaeb;padding-top:12px}
+.definition textarea{display:block;margin-top:7px;width:100%;height:72px}
+.shade{position:absolute;inset:0;background:#142d582b;z-index:40;display:grid;place-items:center}
+.dialog{width:min(410px,97%);max-height:95%;overflow:auto;overflow-wrap:anywhere}.dialog .title{cursor:default}.fields strong{color:#a12716}.picker{max-height:40vh;overflow:auto;background:white}
+@container(max-width:440px){.split{flex-direction:column}.terms,.tree{width:100%;height:30%;border-bottom:1px solid #91afcd}.definition{padding:10px}.toolbar{max-height:70px;overflow:auto}.buttons{flex-wrap:wrap}}
+@media(max-width:650px){.tasks span,.brand{display:none}.tasks button{padding:4px 1px;justify-content:center}.tray{padding:0 6px;gap:5px}.start{padding:0 9px;font-size:16px}.tasks{padding:0 4px}.shortcuts{gap:0}.shortcuts button{min-height:78px}.shortcuts img{width:42px;height:42px}}

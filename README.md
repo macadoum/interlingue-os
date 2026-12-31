@@ -2,9 +2,9 @@
 
 *Aprende, labora e lude in Interlingue.* — slogan provisoire
 
-Un référentiel libre de concepts informatiques en **Occidental-Interlingue** (`ie`), utilisable indépendamment de la future simulation de bureau. Projet autonome associé à Cosmoglottism.
+Un référentiel libre de concepts informatiques en **Occidental-Interlingue** (`ie`), utilisable indépendamment de la simulation de bureau. Projet autonome associé à Cosmoglottism.
 
-La [démonstration](src/Main.elm) charge deux fiches non validées. Sélectionner un terme affiche son identifiant et ses équivalents français et anglais. Aucun compte requis.
+Le bureau Elm propose un explorateur, un bloc-notes, une calculatrice, les réglages graphiques et un dictionnaire trilingue provisoire. Les données restent dans le navigateur.
 
 ## Démarrer
 
@@ -15,9 +15,10 @@ git clone https://github.com/macadoum/interlingue-os.git
 cd interlingue-os
 npm ci
 npm run build
+npm start
 ```
 
-Ouvrir `dist/index.html` dans un navigateur. La première compilation télécharge les paquets Elm. Le résultat statique est autonome. Relancer la construction après modification.
+Ouvrir http://127.0.0.1:8071 dans un navigateur. La première compilation télécharge les paquets Elm. Le résultat statique est autonome. Relancer la construction après modification.
 
 Pour consulter les données seules, ouvrir [entries.json](lexicon/entries.json). Pour les vérifier après `npm ci`, lancer `npm run validate` sans compiler Elm.
 

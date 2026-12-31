@@ -2,14 +2,16 @@ import { copyFileSync, cpSync, readFileSync, writeFileSync } from 'node:fs'
 import { load, validate } from './data.mjs'
 
 const { entries, catalog } = validate(load())
-const demo = entries.filter(entry => entry.demo)
-if (!demo.some(entry => entry.id === catalog.initialConcept)) throw new Error('Concept initial absent de la démonstration')
-// Keep source notes out of the page and prevent HTML from closing the script.
-const flags = JSON.stringify({
-  catalog,
-  entries: demo.map(({ id, preferred, equivalents }) => ({ id, preferred, equivalents }))
-}).replaceAll('<', '\\u003c')
-
+const read = file => JSON.parse(readFileSync(file, 'utf8'))
+const ui = read('locales/desktop.ie.json')
+const terms = entries.map(({id,preferred,equivalents,status}) =>
+  ({id,ie:preferred,fr:equivalents.fr.join(' / '),en:equivalents.en.join(' / '),status}))
+for(const item of read('lexicon/desktop.json')){
+  const ie = ui[item.id.slice(8)]
+  if(!ie || terms.some(t=>t.id===item.id) || item.status!=='pending') throw Error(item.id)
+  terms.push({...item,ie})
+}
+const flags = JSON.stringify({ui:Object.entries(ui),terms, slogan:catalog.slogan}).replaceAll('<', '\\u003c')
 cpSync('public', 'dist', { recursive: true })
 copyFileSync('LICENSE', 'dist/LICENSE.txt')
 const template = readFileSync('src/index.html', 'utf8')

@@ -1,3 +1,13 @@
+# Suivi · Étape 01
+
+**Bureau virtuel livré localement. Étape 02 non commencée.** Le [plan en quatre étapes](ROADMAP.md) remplace les anciennes phases. Le nom de branche historique reste inchangé. Aucune publication.
+
+- Depuis la racine, `npm start` puis http://127.0.0.1:8071 après compilation. Utiliser la même adresse et le même profil pour retrouver documents, préférences et propositions. Les textes en cours doivent être enregistrés.
+- Elm gère les fenêtres, l’explorateur, le bloc-notes, la calculatrice, l’affichage et le dictionnaire. Une fenêtre par application. Déplacement et redimensionnement à la souris. Double clic pour ouvrir un fichier, clic droit pour les commandes, bouton ? pour les traductions au survol.
+- Les 57 fiches de recherche restent intactes. Les 19 ajouts de lexicon/desktop.json renvoient à locales/desktop.ie.json. Tout reste provisoire. Prévoir une relecture humaine avant toute validation.
+- Contrôle avec `npm run check` et captures Chromium dans test-results/.
+
+## Archives de la recherche antérieure
 # État réel · 31 décembre 2026
 
 **Recherche de phase 02 terminée, relecture humaine en attente. Phase 03 non commencée.** Dépôt [macadoum/interlingue-os](https://github.com/macadoum/interlingue-os). Vérifier [Actions](https://github.com/macadoum/interlingue-os/actions) pour la révision considérée.

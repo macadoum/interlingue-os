@@ -1,5 +1,9 @@
 # Décisions durables
 
+## Étape 01 · Version locale
+
+Plan en quatre étapes. Le profil interlingue-os.v1 reste local au navigateur. Les propositions et le vocabulaire provisoire du bureau restent séparés des fiches de recherche.
+
 ## Phase 02 · 31 décembre 2026
 
 - **Preuve et statut.** Conserver le schéma des concepts. Indiquer la portée de chaque observation dans `sense` et la justification du choix dans `rationale`. Un candidat obligatoire dans le JSON peut rester ouvert et exclu de la démonstration.

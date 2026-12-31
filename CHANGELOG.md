@@ -1,5 +1,9 @@
 # Historique
 
+## Étape 01 · Version locale
+
+Bureau Elm et cinq applications, thème CSS et SVG, profil local, dictionnaire provisoire et aide au survol.
+
 ## Non publié · Phase 02
 
 - Répertoire des sources, étude de 57 concepts, méthode de sélection et premier guide de localisation.

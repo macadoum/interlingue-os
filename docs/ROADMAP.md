@@ -1,7 +1,13 @@
 # Feuille de route
 
-Les phases complexes peuvent être subdivisées. Le détail ci-dessous décrit la cible. Consulter [PROGRESS](PROGRESS.md) pour savoir ce qui fonctionne déjà.
+1. **Bureau virtuel** avec les cinq premières applications et les données locales.
+2. Applications et paramètres système.
+3. Mini-jeux.
+4. Apprentissage, gamification et finalisation.
 
+Voir [PROGRESS](PROGRESS.md) pour la reprise.
+
+<details><summary>Ancien découpage en quinze phases, conservé pour mémoire</summary>
 ### 01. Initialisation et architecture
 Dépôt, conventions, documentation, schémas, démonstration Elm, tests et intégration continue.
 
@@ -46,3 +52,5 @@ Portail public indépendant et génération des formats d’échange décrits da
 
 ### 15. Stabilisation, PWA et publication
 Sauvegardes locales versionnées, migrations, import et export du profil. Vérifier accessibilité, mobiles et fonctionnement hors connexion de la PWA. Préparer la publication statique sur Netlify puis un lien depuis Cosmoglottism.
+
+</details>
