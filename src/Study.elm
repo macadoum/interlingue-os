@@ -1,7 +1,6 @@
 module Study exposing (..)
 
 import Data exposing (at, num)
-import Draw
 import Html exposing (..)
 import Html.Attributes as A
 import Html.Events as H
@@ -9,18 +8,6 @@ import Html.Events as H
 
 type alias Chess =
     { square : Int }
-
-
-type alias Cards =
-    { deck : List Int, selected : Int, seed : Int }
-
-
-deal seed =
-    let
-        ( next, deck ) =
-            Draw.shuffle seed (List.range 0 51)
-    in
-    Cards deck (List.head deck |> Maybe.withDefault 0) next
 
 
 ranks =
@@ -123,43 +110,3 @@ chessboard tr pick selected =
             labelAt (num (8 - y)) :: List.map cell (List.range (8 * y) (8 * y + 7))
     in
     div [ A.class "chacBoard" ] (List.concatMap row (List.range 0 7) ++ List.map labelAt ("" :: String.words "a b c d e f g h"))
-
-
-table tr pick cards =
-    let
-        card id =
-            let
-                face =
-                    at (modBy 13 id) (String.words "A 2 3 4 5 6 7 8 9 10 V D R")
-
-                name =
-                    tr (rank id) ++ tr "cardOf" ++ String.toLower (tr (suit id))
-            in
-            button [ A.classList [ ( "playing", True ), ( colour id, True ), ( "picked", id == cards.selected ) ], A.title name, A.attribute "aria-label" name, H.onClick (pick id) ] [ span [] [ text (face ++ symbol id) ], img [ A.src ("suits.svg#" ++ suit id), A.alt "" ] [] ]
-
-        column n =
-            div [ A.class "cascade" ] (List.indexedMap Tuple.pair cards.deck |> List.filter (\( i, _ ) -> modBy 8 i == n) |> List.map (Tuple.second >> card))
-
-        slot n =
-            div
-                [ A.class "slot"
-                , A.title
-                    (tr
-                        (if n < 4 then
-                            "freeSlot"
-
-                         else
-                            "foundation"
-                        )
-                    )
-                ]
-                [ text
-                    (if n < 4 then
-                        ""
-
-                     else
-                        symbol ((n - 4) * 13)
-                    )
-                ]
-    in
-    div [ A.class "felt" ] [ div [ A.class "slotLabels" ] [ text (tr "freeSlot" ++ " × 4"), span [] [ text (tr "foundation" ++ " × 4") ] ], div [ A.class "slots" ] (List.map slot (List.range 0 7)), div [ A.class "dealColumns" ] (List.map column (List.range 0 7)) ]

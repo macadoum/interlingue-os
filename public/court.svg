@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="72" height="90" viewBox="0 0 72 90">
+<style>.royal{display:none}.royal:target{display:inline}</style>
+<defs>
+<g id="face">
+<path fill="#ffe1b4" d="M20 24Q14 31 20 42L26 51Q36 61 46 51L52 42Q58 31 52 24Z"/>
+<path d="M23 32l7-1m11 0 7 1m-13 3-2 6 4 1m-6 4q5 3 10 0" fill="none" stroke-linecap="round"/>
+<circle cx="27" cy="36" r="1.6"/><circle cx="45" cy="36" r="1.6"/>
+</g>
+<g id="robe">
+<path d="M6 86V69Q7 60 26 54H46Q65 60 66 69V86Z" fill="#204b91"/>
+<path d="M17 57L48 86H60L28 53M55 57L42 70L36 65L46 53M29 70L12 86H24L35 76" fill="#e84145"/>
+<path fill="#ffce4d" d="M36 58L43 68L36 77L29 68Z"/>
+</g>
+</defs>
+<g stroke="#252944" stroke-width="2" stroke-linejoin="round">
+<g class="royal" id="jack">
+<use href="#robe"/><path fill="#67382a" d="M17 22q-9 28 3 30l6-8 22-4 5 10q8-11 0-28Z"/>
+<use href="#face"/><path fill="#e84145" d="M12 25Q6 10 23 10Q58 1 57 22L17 29Z"/>
+<path fill="#ffcc47" d="M14 24L57 18V25L16 30Z"/>
+<path d="M44 21Q44 2 65 4Q64 18 44 21Z" fill="#29a489"/>
+</g>
+<g class="royal" id="cardQueen">
+<path fill="#f3ae36" d="M12 65Q2 12 36 13Q70 12 60 65L35 50Z"/>
+<use href="#robe"/><use href="#face"/>
+<path fill="#ffcf40" d="M17 25L12 8L27 17L36 3L45 17L60 8L55 25Z"/>
+<path fill="#cc163d" d="M31 19L36 12L41 19L36 24Z"/>
+<g fill="#fff5ce"><circle cx="17" cy="44" r="4"/><circle cx="55" cy="44" r="4"/></g>
+<path d="M30 46Q36 51 42 46Z" fill="#cb234b" stroke="#cb234b"/>
+</g>
+<g class="royal" id="cardKing">
+<use href="#robe"/><use href="#face"/>
+<path fill="#744025" d="M17 35Q20 46 29 44Q36 39 43 44Q52 46 55 35L52 57L36 68L20 57Z"/>
+<path stroke="#ffe1b4" d="M31 48Q36 51 41 48"/>
+<path fill="#ffd348" d="M15 26L10 5L25 16L26 4L36 14L46 4L47 16L62 5L57 26Z"/>
+<path stroke="#bb243e" stroke-width="4" d="M18 21H54"/>
+<circle fill="#25b29a" cx="36" cy="20" r="5"/>
+</g></g></svg>

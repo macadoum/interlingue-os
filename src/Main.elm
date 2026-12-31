@@ -7,6 +7,7 @@ import Calc
 import Data exposing (Fields, at, fallback, flag, get, int, num, pack, packList, replaceAt, set, unpack, unpackList, without)
 import Dict exposing (Dict)
 import Files as F exposing (File)
+import Free
 import Html exposing (..)
 import Html.Attributes as A
 import Html.Events as H
@@ -154,7 +155,7 @@ type alias Model =
     , mines : Mines.Model
     , snake : Snake.Model
     , chess : Study.Chess
-    , cards : Study.Cards
+    , cards : Free.Model
     , tmp : Fields
     , now : Time.Posix
     , viewport : ( Int, Int )
@@ -250,7 +251,7 @@ init flags =
         , mines = Mines.init flags.seed "beginner"
         , snake = Snake.init flags.seed
         , chess = Study.Chess 60
-        , cards = Study.deal flags.seed
+        , cards = Free.restore flags.seed (get "free.board" p.data)
         , tmp = Dict.empty
         , now = Time.millisToPosix 0
         , viewport = ( flags.w, flags.h )
@@ -413,7 +414,10 @@ launch a m =
                                         ( 766, 586 )
 
                                     "freecell" ->
-                                        ( 908, 586 )
+                                        ( 1000, 675 )
+
+                                    "sheet" ->
+                                        ( 980, 658 )
 
                                     "mines" ->
                                         ( 812, 594 )
@@ -1879,7 +1883,7 @@ labView m =
                 , act m "lex" (lookupGame (Lexicon.key e))
                 ]
     in
-    shell (List.map tab (String.words "hardware devices system file network browser security dev office ui"))
+    shell (List.map tab (String.words "spread analysis video audio graphics cloud mobile print webdev play hardware devices system file network browser security dev office ui"))
         [ h2 [] [ labelText m ("domain." ++ domain) ], p [] [ labelText m "labHint" ], box "labGrid" [ box "labRows" (List.map row entries), Maybe.map panel active |> Maybe.withDefault (List.head entries |> Maybe.map panel |> Maybe.withDefault blank) ] ]
 
 
@@ -4719,23 +4723,31 @@ mediaView m =
         seek s =
             put [ ( "progress", s ), ( "seek", num (1 + int (tmp "seek" m)) ) ]
     in
-    shell (List.map (\k -> pickButton (t m k) (track == k) (Run (play k))) [ "rain", "wind" ])
-        [ box "player" [ div [ A.classList [ ( "disc", True ), ( "spinning", playing ) ] ] [], h2 [] [ labelText m track ], labelText m "audioHint" ]
-        , line
-            [ act m
-                (if playing then
-                    "pause"
+    let
+        tracks =
+            List.map (\k -> pickButton (t m k) (track == k) (Run (play k))) [ "rain", "wind", "video" ]
+    in
+    if track == "video" then
+        shell tracks [ h2 [] [ text "Rick Astley · Never Gonna Give You Up" ], p [] [ labelText m "selectVideo" ], Html.node "local-video" [ A.attribute "data-label" (t m "fileVideo"), A.attribute "data-error" (t m "videoError") ] [] ]
 
-                 else
-                    "play"
-                )
-                (put [ ( "playing", flag (not playing) ) ])
-            , text ("0:" ++ pad2 (int (tmp "progress" m)) ++ " / 1:00")
+    else
+        shell tracks
+            [ box "player" [ div [ A.classList [ ( "disc", True ), ( "spinning", playing ) ] ] [], h2 [] [ labelText m track ], labelText m "audioHint" ]
+            , line
+                [ act m
+                    (if playing then
+                        "pause"
+
+                     else
+                        "play"
+                    )
+                    (put [ ( "playing", flag (not playing) ) ])
+                , text ("0:" ++ pad2 (int (tmp "progress" m)) ++ " / 1:00")
+                ]
+            , slider m "progressBar" 0 59 (tmpDef "progress" "0" m) seek
+            , slider m "volume" 0 100 (opt "volume" "35" m) (\v -> config [ ( "volume", v ) ])
+            , check m "mute" (setting "mute" m == "1") (\b -> config [ ( "mute", flag b ) ])
             ]
-        , slider m "progressBar" 0 59 (tmpDef "progress" "0" m) seek
-        , slider m "volume" 0 100 (opt "volume" "35" m) (\v -> config [ ( "volume", v ) ])
-        , check m "mute" (setting "mute" m == "1") (\b -> config [ ( "mute", flag b ) ])
-        ]
 
 
 readerView m =
@@ -5239,14 +5251,50 @@ gameView k m =
         pickPiece i =
             Run (\r -> record (PieceViewed (Study.piece i)) (discover ("desktop." ++ Study.piece i) { r | chess = Study.Chess i }))
 
-        pickCard i =
-            Run
-                (\r ->
-                    let
-                        cards =
-                            r.cards
-                    in
-                    record (CardViewed i) (discover ("desktop." ++ Study.rank i) (discover ("desktop." ++ Study.suit i) { r | cards = { cards | selected = i } }))
+        cardAction action r =
+            let
+                next =
+                    Free.update action r.cards
+
+                updated =
+                    { r | cards = next }
+
+                saved =
+                    if next.board == r.cards.board then
+                        updated
+
+                    else
+                        saveData [ ( "free.board", Free.encode next ) ] updated
+
+                inspectCard i =
+                    record (CardViewed i) (discover ("desktop." ++ Study.rank i) (discover ("desktop." ++ Study.suit i) saved))
+            in
+            case action of
+                Free.Click i depth ->
+                    if depth > 0 then
+                        List.drop (depth - 1) (Free.pile i r.cards.board) |> List.head |> Maybe.map inspectCard |> Maybe.withDefault saved
+
+                    else
+                        saved
+
+                _ ->
+                    saved
+
+        sendCard action =
+            Run (cardAction action)
+
+        dealButton label question action =
+            let
+                msg =
+                    sendCard action
+            in
+            cmd m
+                label
+                (if List.isEmpty m.cards.history || Free.score m.cards.board == 52 then
+                    msg
+
+                 else
+                    Show (Ask question msg)
                 )
 
         layout commands words contents status =
@@ -5296,10 +5344,20 @@ gameView k m =
                 (Study.coord chess ++ " · " ++ tr (Study.side chess) ++ "   |   " ++ tr "studyOnly")
 
         "freecell" ->
-            layout [ act m "shuffle" (\r -> { r | cards = Study.deal r.cards.seed }), link "deck" ]
+            layout
+                [ dealButton "shuffle" "newDeal" Free.Shuffle
+                , dealButton "freeRestart" "freeAgain" Free.Restart
+                , btn m "edit.undo" (sendCard Free.Undo) [ A.disabled (List.isEmpty m.cards.history) ] [ labelText m "edit.undo" ]
+                , btn m "freeHint" (sendCard Free.Hint) [ A.disabled (Free.score m.cards.board == 52) ] [ labelText m "freeHint" ]
+                , if Free.canFinish m.cards.board then
+                    cmd m "finishGame" (sendCard Free.Finish)
+
+                  else
+                    blank
+                ]
                 (String.words "freecell playingCard deck" ++ Study.ranks ++ Study.suits ++ String.words "suit redCard blackCard column pile freeSlot foundation deal shuffle")
-                [ Study.table tr pickCard m.cards, lesson (Study.symbol selected) cardName (name .fr " de ") (name .en " of ") (tr (Study.colour selected)) [ rank, suit, Study.colour selected ] ]
-                ("52 · " ++ tr "deck" ++ "   |   " ++ tr "cardsOnly")
+                [ Free.view tr sendCard m.cards, lesson (Study.symbol selected) cardName (name .fr " de ") (name .en " of ") (tr (Study.colour selected)) [ rank, suit, Study.colour selected ] ]
+                (tr "freeMoves" ++ " · " ++ num (List.length m.cards.history) ++ "    |    " ++ tr m.cards.notice)
 
         "mines" ->
             let
