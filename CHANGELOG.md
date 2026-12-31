@@ -1,5 +1,9 @@
 # Historique
 
+## Étape 04 · Version d’essai
+
+Academie, dix missions, répétition espacée, récompenses et profil portable. Révision depuis le bureau et portail indépendant avec exports JSON, CSV, TBX et PO. Cache hors ligne et manifeste installable.
+
 ## Étape 03
 
 Menu Ludes, deux ateliers de vocabulaire, démineur et serpent avec records locaux. 74 nouvelles fiches provisoires.

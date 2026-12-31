@@ -1,6 +1,13 @@
-# Suivi · Étape 03
+# Suivi · Étape 04
 
-**Branche `etape-03-jeux`. Étape 04 non commencée.**
+**Branche `etape-04-finalisation` issue de `4d9f28f`. Version d’essai locale, publication Netlify en attente de validation.**
+
+- [Lancement et exports](../README.md) · [Bureau](http://127.0.0.1:8071/) · [Dictionnaire](http://127.0.0.1:8071/dictionary.html). Academie regroupe les missions automatiques, exercices, assistance et profil. Aucun compte requis.
+- 274 concepts dans 15 domaines, tous provisoires. 82 fiches avec observations ou renvois, 26 avec variantes. Les renvois ponctuels n’établissent pas à eux seuls le sens informatique.
+- Contrôle ciblé des identifiants, chaînes et graphies. Cinq paires homographes à maintenir distinctes (Carte, Range, Chac, Rey, Dama). Les domaines séparent notamment cartes et échecs. Vérifier en relecture la proximité entre Navigator et Navigator Web, et entre Posta et Electronic posta. Les nouveaux libellés pédagogiques, dont Academie et Immersion, restent dans le catalogue en attente d’étude. Aucune attestation ajoutée.
+- Contrôle de référence par `npm run check`. Captures dans `test-results/`. La vérification de l’issue préremplie intercepte son URL sans envoi à GitHub. À poursuivre sur appareils réels et avec une relecture indépendante.
+
+## Archives · Étape 03
 
 - Start → Ludes à http://127.0.0.1:8071 après compilation. Chac et Liber celluls sont pédagogiques. Dragga-mines et Serpente sont jouables, avec résultats et records dans le profil local.
 - 74 ajouts provisoires dans lexicon/suite.json, dont 18 avec renvoi ponctuel à OcciDict. 274 fiches à relire. Les événements restent en mémoire, sans points de progression.

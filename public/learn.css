@@ -1,10 +1,14 @@
 .title button.reviewMode{font: bold 13px Tahoma;width:29px}
 .inspectHint{position:absolute;top:6px;left:50%;transform:translateX(-50%);z-index:2000;background:#fff2bf;border-color:#be862b;box-shadow:0 2px 6px #1236}
 .desktop:has(.inspectHint) [data-term]{cursor:help;outline:1px dashed #ffe279}
+.base [data-term=reviewMode]{color:white}
+.base [data-term=reviewMode]:hover{color:#123}
 .desktop.reward1{background:radial-gradient(ellipse at 28% 100%,#6cf5b8,transparent 58%),linear-gradient(145deg,#10264f,#4869ca,#ea96bb)}
 .desktop.reward2{--h:26}
-.reward3 .content,.reward3 .title,.reward3 .bar{filter:brightness(.85) saturate(.75)}
+.desktop.reward3{--shine:linear-gradient(#385478,#132842);--rim:#23476e}
 .reward3 .window{background:#d8e1ed}
+.reward3 .title button:not(:last-child),.reward3 .tray{background:#223c5d}
+.reward3 .shortcuts button{background:#10264086;border-radius:8px}
 .reward5,.reward5 button{cursor:crosshair}
 .reward6 .shortcuts :is(img,.glyph){filter:sepia(1) saturate(3) drop-shadow(0 1px 3px #264370)}
 .studyHub .scoreLine,.publicLex header,.publicLex footer,.lexStats{display:flex;align-items:center;gap:14px;padding:12px 16px;flex-wrap:wrap}
@@ -26,6 +30,8 @@ summary{cursor:pointer;color:#174e94}
 .quiz .line{justify-content:center}
 .quiz button,.correction button,.lexLayout .definition button{border:1px solid #8da6c3;background:linear-gradient(white,#e3edf8);margin:3px;padding:7px}
 .lexLayout .definition button.chosen{background:#19579f}
+.skipTerm:not(:focus){position:absolute;width:1px;height:1px;overflow:hidden;padding:0;clip-path:inset(50%)}
+.skipTerm:focus,.definition:focus-visible{outline:2px solid #124da6;outline-offset:-2px}
 .lexLayout .address{flex-wrap:wrap;padding:9px}
 .lexLayout .address input{min-width:100px}
 .lexLayout select{padding:4px;max-width:45%}

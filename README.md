@@ -4,7 +4,7 @@
 
 Un référentiel libre de concepts informatiques en **Occidental-Interlingue** (`ie`), utilisable indépendamment de la simulation de bureau. Projet autonome associé à Cosmoglottism.
 
-Le bureau Elm en Interlingue réunit un panneau de configuration, des outils bureautiques, un navigateur fictif, des échanges simulés et un dictionnaire de 200 termes provisoires. Les données restent dans le navigateur. Ouvrir **Start** pour la liste complète.
+Le bureau Elm en Interlingue réunit un panneau de configuration, des outils bureautiques, un navigateur fictif, des échanges simulés et quatre jeux et un dictionnaire de 274 concepts provisoires. Les données restent dans le navigateur. Ouvrir **Start** pour la liste complète.
 
 ## Démarrer
 
@@ -13,6 +13,7 @@ Installer Git et Node.js 22 avec npm. Depuis un terminal, y compris PowerShell s
 ```sh
 git clone https://github.com/macadoum/interlingue-os.git
 cd interlingue-os
+git switch etape-04-finalisation
 npm ci
 npm run build
 npm start
@@ -20,7 +21,19 @@ npm start
 
 Ouvrir http://127.0.0.1:8071 dans un navigateur. La première compilation télécharge les paquets Elm. Le résultat statique est autonome. Relancer la construction après modification.
 
-Pour consulter les données seules, ouvrir [entries.json](lexicon/entries.json). Pour les vérifier après `npm ci`, lancer `npm run validate` sans compiler Elm.
+## Expérimenter
+
+- Ouvrir **Academie** pour les dix missions, les exercices et la progression. Choisir l’assistance dans sa barre d’outils. Les exercices privilégient les termes à revoir. Les jeux Chac et Liber celluls permettent uniquement d’étudier les pièces et les cartes.
+- Dans **Progress**, exporter le profil avant de changer de navigateur ou d’adresse. Le JSON contient aussi les documents enregistrés, messages et brouillons locaux. Le garder privé. Enregistrer ses travaux avant tout import. Le remplacement demande confirmation.
+- Dans **Dictionarium**, sélectionner une fiche pour l’ajouter à l’historique, puis ★ pour la conserver en favori. Le bouton **Aa** des fenêtres ou **Start → Revision lingual** permet d’inspecter une commande. Échap quitte ce mode.
+- Après le premier chargement et la mise en cache, le bureau fonctionne hors connexion. Utiliser la commande d’installation du navigateur si disponible. Après une reconstruction, fermer les onglets du site puis rouvrir pour activer le nouveau cache.
+- Vérifier les sources et les parcours Chromium avec `npm run browser:install` puis `npm run check`. Le fichier [netlify.toml](netlify.toml) prépare la publication statique de `dist/`. Attendre la validation avant déploiement.
+
+## Réutiliser le référentiel
+
+Le [portail indépendant](http://127.0.0.1:8071/dictionary.html) permet de consulter les variantes et les attestations disponibles, et de proposer une correction via **Detallies · GitHub**. Les brouillons du portail sont séparés du profil du bureau. Les liens externes nécessitent une connexion.
+
+Après compilation, les fichiers `dist/interlingue.{json,csv,tbx,po}` dérivent de [la base de recherche](lexicon/entries.json), des [ajouts du bureau](lexicon/desktop.json), des [applications](lexicon/suite.json) et des catalogues. Utiliser l’identifiant stable, plusieurs concepts pouvant avoir la même graphie. Le JSON inclut le registre des sources. Le CSV encode les listes en JSON. Le TBX regroupe les termes par concept et par langue. Le PO fournit les libellés anglais → ie avec identifiant en `msgctxt` et marque `fuzzy` pour relecture. Il ne couvre pas les phrases sans équivalent anglais. Respecter les [droits des données](lexicon/LICENSE.md) et les restrictions propres aux sources.
 
 ## Repères
 

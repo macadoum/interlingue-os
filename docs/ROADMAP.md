@@ -3,7 +3,9 @@
 1. **Bureau virtuel** avec les cinq premières applications et les données locales.
 2. Applications et paramètres système.
 3. Mini-jeux.
-4. Apprentissage, gamification et finalisation.
+4. Apprentissage, progression, contributions et portail terminologique réalisés en version d’essai.
+
+Avant ouverture publique, faire relire les fiches et les nouvelles consignes, éprouver l’installation sur mobile et obtenir la validation de publication. La configuration Netlify est prête.
 
 Voir [PROGRESS](PROGRESS.md) pour la reprise.
 

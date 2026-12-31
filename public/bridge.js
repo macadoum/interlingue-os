@@ -30,7 +30,7 @@ app.ports.transfer.subscribe(async ([operation,data])=>{
             if(file.size>12000000)throw Error()
             const parsed=JSON.parse(await file.text())
             const candidate=parsed.version===1?parsed.profile:parsed.version===undefined?parsed:null
-            if(!candidate||candidate.data!==undefined&&(!candidate.data||Array.isArray(candidate.data)||typeof candidate.data!=='object'||Object.values(candidate.data).some(v=>typeof v!=='string')))throw Error()
+            if(!candidate)throw Error()
             app.ports.imported.send(candidate)
           }catch{report('badProfile')}
         }
@@ -46,8 +46,8 @@ app.ports.transfer.subscribe(async ([operation,data])=>{
 })
 document.addEventListener('click',event=>{
   if(!document.querySelector('.inspectHint'))return
-  const control=event.target.closest('button')
-  if(!control||control.matches('.inspectHint,.start,.reviewMode'))return
+  const control=event.target.closest('button,[data-term]')
+  if(!control||control.matches('.inspectHint,.start,.reviewMode,[data-term=reviewMode]'))return
   event.preventDefault()
   event.stopImmediatePropagation()
   app.ports.inspect.send(control.dataset.term||'')

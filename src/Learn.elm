@@ -217,13 +217,27 @@ question kind lang ui terms e =
         sortKey s =
             List.foldl (\c n -> modBy 65521 (n * 31 + Char.toCode c)) seed (String.toList s)
 
+        candidates =
+            pool kind ui terms |> List.filter (\x -> x.ie /= e.ie && translation x /= translation e)
+
+        local =
+            candidates |> List.filter (\x -> x.domain == e.domain) |> List.map label |> Set.fromList
+
         others =
-            pool kind ui terms
-                |> List.filter (\x -> x.ie /= e.ie && translation x /= translation e)
+            candidates
                 |> List.map label
                 |> Set.fromList
                 |> Set.toList
-                |> List.sortBy sortKey
+                |> List.sortBy
+                    (\s ->
+                        ( if Set.member s local then
+                            0
+
+                          else
+                            1
+                        , sortKey s
+                        )
+                    )
                 |> List.take 3
     in
     { prompt = prompt, solution = label e, options = List.sortBy (String.reverse >> sortKey) (label e :: others) }

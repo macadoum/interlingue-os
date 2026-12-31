@@ -11,7 +11,11 @@
 
 Le champ facultatif data du profil v1 contient préférences et collections locales. Les états de travail et les 40 derniers événements restent en mémoire. Data.elm encode les collections, Writer.elm gère les plages de style et Sheet.elm évalue les formules sans exécution de code. Les documents structurés portent un en-tête IEOS/2. Le port audio commande uniquement les sons locaux. Les ajouts provisoires et leur traduction sont lus à la construction depuis lexicon/suite.json et locales/suite.ie.json.
 
-## Orientations pour les extensions
+## Étape 04
+
+Learn.elm définit les gains, missions et exercices. Main.elm relie les événements aux changements de profil. Le bureau et dictionary.html partagent la vue lexicale Elm. Le portail utilise une clé locale distincte. bridge.js isole les interactions explicites avec les fichiers, le presse-papiers et le formulaire GitHub. reference.mjs produit les exports et une version liée aux données. offline.mjs génère le service worker après compilation. Les profils ne font jamais partie des ressources du cache statique.
+
+## Orientations historiques pour les extensions
 
 - Le modèle racine coordonnera fenêtres, fichiers et corbeille virtuels, presse-papiers, préférences système et graphiques, lexique, apprentissage, expérience, succès, records, sauvegardes et missions actives.
 - Chaque application ou jeu aura son propre modèle, ses messages, sa fonction de mise à jour et ses tests. Le parent traitera les demandes sur les ressources communes. Un événement de domaine comme « document enregistré » pourra informer missions et progression sans que le traitement de texte attribue de points.

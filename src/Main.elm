@@ -109,7 +109,16 @@ profileDecoder =
         (D.field "pref" (D.map3 Pref (D.field "paper" D.string) (D.field "color" D.string) (D.field "light" D.int)))
         (D.field "help" D.bool)
         (D.field "proposals" (D.dict D.string))
-        (D.oneOf [ D.field "data" (D.dict D.string), D.succeed Dict.empty ])
+        (D.keyValuePairs D.value
+            |> D.andThen
+                (\pairs ->
+                    if List.any (Tuple.first >> (==) "data") pairs then
+                        D.field "data" (D.dict D.string)
+
+                    else
+                        D.succeed Dict.empty
+                )
+        )
 
 
 encode p =
@@ -209,7 +218,20 @@ init flags =
             Profile [ File 1 0 (label "docs") Nothing, File 2 0 (label "work") Nothing, File 3 1 (label "welcome") (Just (label "intro")) ] defaults True Dict.empty Dict.empty
 
         decoded =
-            D.decodeValue (D.nullable profileDecoder) flags.profile
+            D.decodeValue
+                (D.nullable
+                    (profileDecoder
+                        |> D.andThen
+                            (\candidate ->
+                                if validProfile candidate then
+                                    D.succeed candidate
+
+                                else
+                                    D.fail "profile"
+                            )
+                    )
+                )
+                flags.profile
 
         p =
             Result.withDefault Nothing decoded |> Maybe.withDefault initial
@@ -323,6 +345,7 @@ type Msg
     | Noop
     | Run (Model -> Model)
     | Tone String
+    | FocusTerm String
     | FocusCell String
     | Repeat
     | Hold String
@@ -380,6 +403,9 @@ launch a m =
                         case a of
                             Extra k ->
                                 case k of
+                                    "academy" ->
+                                        ( 820, 628 )
+
                                     "chess" ->
                                         ( 766, 586 )
 
@@ -888,6 +914,9 @@ change msg m =
         Propose s ->
             { m | proposal = s }
 
+        FocusTerm _ ->
+            m
+
         Transfer _ _ ->
             m
 
@@ -904,7 +933,9 @@ change msg m =
                     notify "badProfile" m
 
         Submit ->
-            notify "saved" { m | profile = { p | proposals = Dict.insert m.term (String.trim m.proposal) p.proposals } } |> saveData (List.map (\k -> ( k ++ m.term, correctionField k m )) [ "reason", "sourceRef", "usage" ])
+            notify "saved" { m | profile = { p | proposals = Dict.insert m.term (String.trim m.proposal) p.proposals } }
+                |> saveData (List.map (\k -> ( k ++ m.term, correctionField k m )) [ "reason", "sourceRef", "usage" ])
+                |> saveData (List.filter (\e -> e.id == m.term) m.terms |> List.concatMap (\e -> [ ( "version." ++ e.id, e.version ), ( "current." ++ e.id, e.ie ) ]))
 
         Error ->
             notify "fail" m
@@ -949,6 +980,9 @@ update msg m =
 
                 MouseTest b ->
                     Task.perform (ClickTime b) Time.now
+
+                FocusTerm id ->
+                    Task.attempt (always Noop) (Browser.Dom.focus id)
 
                 FocusCell ref ->
                     Task.attempt (always Noop) (Browser.Dom.focus ("cell-" ++ ref))
@@ -1202,7 +1236,7 @@ desktopView m =
                             )
                         ]
                     , box "programs" (List.map shortcut (List.filter (\a -> installed m a && not (List.member (key a) gameKeys)) apps) ++ [ strong [ A.class "gameHeading" ] [ labelText m "games" ] ] ++ List.map shortcut (List.filter (installed m) (List.map Extra gameKeys)))
-                    , box "base" [ cmd m "about" (Show About), helpButton m ]
+                    , box "base" [ cmd m "about" (Show About), act m "reviewMode" startReview, helpButton m ]
                     ]
 
             Just (Context x y id) ->
@@ -1516,7 +1550,7 @@ visualControls alone m =
 
 
 labelView m k nodes =
-    label [ A.title (hint m k) ] (span [] [ text (t m k) ] :: nodes)
+    label [ A.attribute "data-term" k, A.title (hint m k) ] (span [] [ text (t m k) ] :: nodes)
 
 
 validProfile candidate =
@@ -1534,7 +1568,7 @@ validProfile candidate =
             if id == 0 then
                 True
 
-            else if depth > 256 then
+            else if depth > Set.size ids then
                 False
 
             else
@@ -1556,7 +1590,7 @@ assistance k m =
         p =
             m.profile
     in
-    saveData [ ( "aid", k ) ] { m | profile = { p | help = k == "aid1" } } |> put [ ( "reveal", "" ), ( "frHelp", "" ), ( "quiz", "" ) ]
+    saveData [ ( "aid", k ) ] { m | profile = { p | help = k == "aid1" } } |> put [ ( "reveal", "" ), ( "quiz", "" ) ]
 
 
 startReview m =
@@ -1572,7 +1606,7 @@ review k m =
             put [ ( "inspect", "" ), ( "domain", "" ), ( "filter", "" ), ( "reveal", id ) ] m
     in
     if id == "" then
-        launch Lex (change (Query "") clean)
+        launch Lex (notify "absentTerm" (change (Query k) clean))
 
     else
         launch Lex { clean | query = "", term = id, proposal = get id m.profile.proposals }
@@ -1683,7 +1717,7 @@ dictionary m =
                 show =
                     aid m == "aid1" || (aid m == "aid2" && tmp "reveal" m == e.id)
             in
-            div [ A.class "definition", A.id e.id ]
+            div [ A.class "definition", A.tabindex -1, A.id e.id ]
                 [ line
                     [ h2 [] [ text e.ie ]
                     , span [ A.class "badge", A.title e.status ] [ labelText m "provisional" ]
@@ -1718,7 +1752,7 @@ dictionary m =
                   else
                     blank
                 , if aid m == "aid3" then
-                    blank
+                    a [ A.href "dictionary.html", A.target "_blank" ] [ labelText m "proposal" ]
 
                   else
                     correction m e
@@ -1741,6 +1775,11 @@ dictionary m =
 
           else
             box "lexStats" [ stats m, a [ A.href "dictionary.html", A.target "_blank" ] [ labelText m "portalLink" ] ]
+        , if List.any (\e -> e.id == m.term) results then
+            button [ A.class "skipTerm", H.onClick (FocusTerm m.term) ] [ labelText m "moreInfo" ]
+
+          else
+            blank
         , box "split"
             [ box "terms" (List.map item results)
             , case List.filter (\e -> e.id == m.term) results |> List.head of
@@ -1748,7 +1787,7 @@ dictionary m =
                     detail e
 
                 Nothing ->
-                    p [] [ labelText m "none" ]
+                    div [ A.class "definition" ] [ p [] [ labelText m "none" ], a [ A.target "_blank", A.rel "noreferrer", A.href "https://github.com/macadoum/interlingue-os/issues/new?template=concept.yml" ] [ labelText m "newConcept" ] ]
             ]
         ]
 
@@ -1938,7 +1977,7 @@ quizView m =
                     String.toLower (String.trim s) == String.toLower q.solution
 
                 respond s r =
-                    if tmp "answer" r /= "" || String.trim s == "" then
+                    if tmp "quiz" r /= e.id || tmp "answer" r /= "" || String.trim s == "" then
                         r
 
                     else
@@ -1968,7 +2007,17 @@ quizView m =
                         ]
 
                   else if quizKind == "word" then
-                    Html.form [ H.onSubmit (Run (respond (tmp "attempt" m))) ] [ field (t m "word") (tmp "attempt" m) (\v -> put [ ( "attempt", v ) ]), button [ A.type_ "submit" ] [ labelText m "ok" ] ]
+                    div []
+                        [ if aid m == "aid1" then
+                            p [] [ text e.fr ]
+
+                          else if aid m == "aid2" then
+                            details [] [ summary [] [ labelText m "revealHelp" ], text e.fr ]
+
+                          else
+                            blank
+                        , Html.form [ H.onSubmit (Run (respond (tmp "attempt" m))) ] [ field (t m "word") (tmp "attempt" m) (\v -> put [ ( "attempt", v ) ]), button [ A.type_ "submit" ] [ labelText m "ok" ] ]
+                        ]
 
                   else
                     line (List.map choice q.options)
@@ -2226,7 +2275,7 @@ act m k fn =
 
 
 pickButton label active msg =
-    button [ H.onClick msg, A.classList [ ( "chosen", active ) ] ] [ text label ]
+    button [ A.attribute "data-term" label, H.onClick msg, A.classList [ ( "chosen", active ) ] ] [ text label ]
 
 
 field placeholder val fn =
@@ -3014,7 +3063,7 @@ panelView m =
                         , labelText m k
                         , case a of
                             Extra _ ->
-                                if List.member k [ "panel", "bin" ] then
+                                if List.member k [ "panel", "bin", "academy" ] then
                                     blank
 
                                 else if installed m a then

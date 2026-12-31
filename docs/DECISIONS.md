@@ -16,6 +16,7 @@ Plan en quatre étapes. Le profil interlingue-os.v1 reste local au navigateur. L
 
 ## Phase 01 · 2026-12-30
 
+- **Progression locale.** Le profil v1 conserve les gains déjà attribués. Une découverte rapporte 2 XP, une étape 15 et une mission 50. Une victoire rapporte 25 XP par difficulté et un record 20 par jeu ou difficulté, une seule fois. Les scores continuent à évoluer séparément. Chaque palier de révision réussi rapporte 10 XP par concept une seule fois. Révisions après 1, 3, 7 puis 14 jours UTC, assimilation après trois réussites espacées et retour au départ sur erreur. Un niveau tous les 100 XP. Le signalement lui-même ne rapporte rien.
 - **Autonomie.** Dépôt public distinct, sans dépendance de construction à Cosmoglottism. Les concepts, sources et messages sont séparés afin de permettre la réutilisation hors du bureau.
 - **Données.** Un tableau de concepts suffit au petit volume actuel. JSON Schema draft-07 couvre la structure. Les contrôles transversaux restent dans un script Node. Réexaminer le découpage si les contributions concurrentes se gênent.
 - **Exécution.** Elm 0.19.1 et paramètres d’initialisation intégrés à la page pour permettre l’ouverture locale. Node reste un outil de développement. Un test Chromium vérifie la chaîne réelle, de la compilation à l’interaction.

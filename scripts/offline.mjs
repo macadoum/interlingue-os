@@ -1,6 +1,7 @@
 import {readFileSync,writeFileSync,readdirSync} from 'node:fs'
 import {createHash} from 'node:crypto'
-const files=readdirSync('dist').filter(f=>f!=='sw.js' && /^(?:[\w.-]+\.(?:html|css|js|svg|txt|webmanifest)|interlingue\.(?:json|csv|po|tbx))$/.test(f))
+const files=[...readdirSync('public'),'elm.js','index.html','dictionary.html','LICENSE.txt',
+  'lexicon-license.txt','interlingue.json','interlingue.csv','interlingue.tbx','interlingue.po'].sort()
 const hash=createHash('sha256')
 for(const f of files) hash.update(f).update(readFileSync('dist/'+f))
 writeFileSync('dist/sw.js',`const cacheName='ie-os-${hash.digest('hex').slice(0,16)}'
