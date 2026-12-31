@@ -3,6 +3,7 @@ port module Main exposing (main)
 import Browser
 import Browser.Events as Events
 import Calc
+import Data exposing (Fields, at, fallback, flag, get, int, num, pack, packList, replaceAt, set, unpack, unpackList, without)
 import Dict exposing (Dict)
 import Files as F exposing (File)
 import Html exposing (..)
@@ -14,6 +15,9 @@ import Json.Encode as E
 import Lexicon exposing (Entry)
 import Task
 import Time
+
+
+port sound : ( String, Int, Int ) -> Cmd msg
 
 
 port store : E.Value -> Cmd msg
@@ -28,14 +32,18 @@ type App
     | Calc
     | Display
     | Lex
+    | Extra String
 
 
 apps =
-    [ Files, Notes, Calc, Display, Lex ]
+    [ Files, Notes, Calc, Display, Lex ] ++ List.map Extra (String.words "panel web writer sheet mail forum chat calendar media paint reader terminal bin")
 
 
 key a =
     case a of
+        Extra k ->
+            k
+
         Files ->
             "files"
 
@@ -65,19 +73,20 @@ defaults =
 
 
 type alias Profile =
-    { files : List File, pref : Pref, help : Bool, proposals : Dict String String }
+    { files : List File, pref : Pref, help : Bool, proposals : Dict String String, data : Fields }
 
 
 profileDecoder =
-    D.map4 Profile
+    D.map5 Profile
         (D.field "files" (D.list F.decoder))
         (D.field "pref" (D.map3 Pref (D.field "paper" D.string) (D.field "color" D.string) (D.field "light" D.int)))
         (D.field "help" D.bool)
         (D.field "proposals" (D.dict D.string))
+        (D.oneOf [ D.field "data" (D.dict D.string), D.succeed Dict.empty ])
 
 
 encode p =
-    E.object [ ( "files", E.list F.encode p.files ), ( "help", E.bool p.help ), ( "proposals", E.dict identity E.string p.proposals ), ( "pref", E.object [ ( "paper", E.string p.pref.paper ), ( "color", E.string p.pref.color ), ( "light", E.int p.pref.light ) ] ) ]
+    E.object [ ( "data", E.dict identity E.string p.data ), ( "files", E.list F.encode p.files ), ( "help", E.bool p.help ), ( "proposals", E.dict identity E.string p.proposals ), ( "pref", E.object [ ( "paper", E.string p.pref.paper ), ( "color", E.string p.pref.color ), ( "light", E.int p.pref.light ) ] ) ]
 
 
 type Menu
@@ -93,10 +102,12 @@ type Dialog
     | SaveAs
     | Pick
     | About
+    | SaveFor String
+    | PickFor String
 
 
 type alias Model =
-    { ui : Dict String String, terms : List Entry, slogan : String, profile : Profile, progress : (), w : Int, h : Int, wins : List Win, drag : Maybe ( Win, ( Int, Int ), Bool ), menu : Maybe Menu, dialog : Maybe Dialog, input : String, target : Int, warning : String, toast : String, ttl : Int, clock : String, zone : Time.Zone, folder : Int, selected : Int, clip : Maybe ( Bool, Int ), doc : Maybe Int, body : String, dirty : Bool, calc : Calc.Model, draft : Pref, query : String, term : String, proposal : String, blocked : Bool }
+    { ui : Dict String String, terms : List Entry, slogan : String, profile : Profile, events : List Event, tmp : Fields, now : Time.Posix, viewport : ( Int, Int ), held : String, mouse : ( Int, Int ), lastClick : Int, w : Int, h : Int, wins : List Win, drag : Maybe ( Win, ( Int, Int ), Bool ), menu : Maybe Menu, dialog : Maybe Dialog, input : String, target : Int, warning : String, toast : String, ttl : Int, clock : String, zone : Time.Zone, folder : Int, selected : Int, clip : Maybe ( Bool, Int ), doc : Maybe Int, body : String, dirty : Bool, calc : Calc.Model, draft : Pref, query : String, term : String, proposal : String, blocked : Bool }
 
 
 type alias Flags =
@@ -125,7 +136,7 @@ init flags =
             Maybe.withDefault k (Dict.get k ui)
 
         initial =
-            Profile [ File 1 0 (label "docs") Nothing, File 2 0 (label "work") Nothing, File 3 1 (label "welcome") (Just (label "intro")) ] defaults True Dict.empty
+            Profile [ File 1 0 (label "docs") Nothing, File 2 0 (label "work") Nothing, File 3 1 (label "welcome") (Just (label "intro")) ] defaults True Dict.empty Dict.empty
 
         decoded =
             D.decodeValue (D.nullable profileDecoder) flags.profile
@@ -136,42 +147,54 @@ init flags =
         blocked =
             Result.toMaybe decoded == Nothing
     in
-    ( { ui = ui
-      , terms = flags.terms
-      , slogan = flags.slogan
-      , profile = p
-      , progress = ()
-      , w = flags.w
-      , h = flags.h - 42
-      , wins = []
-      , drag = Nothing
-      , menu = Nothing
-      , dialog = Nothing
-      , input = ""
-      , target = 1
-      , warning = ""
-      , toast =
+    ( virtualSize
+        { ui = ui
+        , terms = flags.terms
+        , slogan = flags.slogan
+        , profile = p
+        , events = []
+        , tmp = Dict.empty
+        , now = Time.millisToPosix 0
+        , viewport = ( flags.w, flags.h )
+        , held = ""
+        , mouse = ( 0, 0 )
+        , lastClick = 0
+        , w = flags.w
+        , h = flags.h - 42
+        , wins = []
+        , drag = Nothing
+        , menu = Nothing
+        , dialog = Nothing
+        , input = ""
+        , target = 1
+        , warning = ""
+        , toast =
             if blocked then
                 "fail"
 
             else
                 ""
-      , ttl = 0
-      , clock = ""
-      , zone = Time.utc
-      , folder = 1
-      , selected = 0
-      , clip = Nothing
-      , doc = Nothing
-      , body = ""
-      , dirty = False
-      , calc = Calc.init
-      , draft = p.pref
-      , query = ""
-      , term = "file.open"
-      , proposal = Maybe.withDefault "" (Dict.get "file.open" p.proposals)
-      , blocked = blocked
-      }
+        , ttl = 0
+        , clock = ""
+        , zone = Time.utc
+        , folder =
+            if F.get 1 p.files == Nothing then
+                0
+
+            else
+                1
+        , selected = 0
+        , clip = Nothing
+        , doc = Nothing
+        , body = ""
+        , dirty = False
+        , calc = Calc.init
+        , draft = p.pref
+        , query = ""
+        , term = "file.open"
+        , proposal = Maybe.withDefault "" (Dict.get "file.open" p.proposals)
+        , blocked = blocked
+        }
     , Task.perform identity (Task.map2 Zone Time.here Time.now)
     )
 
@@ -219,6 +242,12 @@ type Msg
     | Dismiss
     | Escape
     | Noop
+    | Run (Model -> Model)
+    | Tone String
+    | Repeat
+    | Hold String
+    | MouseTest Bool
+    | ClickTime Bool Time.Posix
 
 
 t m k =
@@ -265,6 +294,9 @@ launch a m =
             let
                 ( width, height ) =
                     case a of
+                        Extra _ ->
+                            ( 790, 552 )
+
                         Calc ->
                             ( 302, 382 )
 
@@ -303,6 +335,9 @@ ask d m =
         , menu = Nothing
         , input =
             case d of
+                SaveFor k ->
+                    docName k m
+
                 Rename f ->
                     f.name
 
@@ -370,11 +405,32 @@ change msg m =
             { m | dialog = Nothing, warning = "" }
     in
     case msg of
+        Run fn ->
+            fn m
+
+        Tone _ ->
+            m
+
+        Hold s ->
+            typeKey s { m | held = s }
+
+        Repeat ->
+            typeKey m.held m
+
+        MouseTest _ ->
+            m
+
+        ClickTime primary now ->
+            testClick primary now m
+
         Launch a ->
             launch a m
 
         Focus a ->
             modify a identity
+
+        Close (Extra k) ->
+            closeExtra k m
 
         Close Notes ->
             if m.dirty then
@@ -448,28 +504,33 @@ change msg m =
         Resize w h ->
             let
                 resized =
-                    { m | w = w, h = h - 42 }
+                    virtualSize { m | viewport = ( w, h ) }
             in
             { resized | wins = List.map (fit resized) m.wins }
 
         Zone z now ->
             change (Tick now) { m | zone = z }
 
-        Tick now ->
+        Tick actual ->
             let
+                now =
+                    virtualTime m actual
+
                 pad n =
                     String.padLeft 2 '0' (String.fromInt n)
             in
-            { m
-                | clock = pad (Time.toHour m.zone now) ++ ":" ++ pad (Time.toMinute m.zone now)
-                , ttl = max 0 (m.ttl - 1)
-                , toast =
-                    if m.ttl == 1 then
-                        ""
+            tickExtras actual
+                { m
+                    | now = now
+                    , clock = pad (Time.toHour m.zone now) ++ ":" ++ pad (Time.toMinute m.zone now)
+                    , ttl = max 0 (m.ttl - 1)
+                    , toast =
+                        if m.ttl == 1 then
+                            ""
 
-                    else
-                        m.toast
-            }
+                        else
+                            m.toast
+                }
 
         Background ->
             { m | menu = Nothing }
@@ -510,7 +571,10 @@ change msg m =
                 Just f ->
                     case f.body of
                         Just _ ->
-                            if m.doc == Just id then
+                            if kind f /= "text" then
+                                openFor (kind f) f closed
+
+                            else if m.doc == Just id then
                                 launch Notes closed
 
                             else
@@ -527,9 +591,12 @@ change msg m =
 
         Confirm ->
             case m.dialog of
+                Just (SaveFor k) ->
+                    saveNamed k name m
+
                 Just Create ->
                     if F.valid name && F.named m.folder name fs == Nothing then
-                        finish (File (F.next fs) m.folder name Nothing)
+                        record Created (finish (File (F.next fs) m.folder name Nothing))
 
                     else
                         bad
@@ -551,7 +618,7 @@ change msg m =
                                 change (Write (File (F.next fs) m.target name (Just m.body))) closed
 
                             Just f ->
-                                if f.body == Nothing then
+                                if kind f /= "text" then
                                     bad
 
                                 else if Just f.id == m.doc then
@@ -582,29 +649,30 @@ change msg m =
                 lost =
                     Maybe.withDefault False (Maybe.map deleted m.doc)
             in
-            notify "changed"
-                (setFiles (List.filter (not << deleted << .id) fs)
-                    { m
-                        | selected = 0
-                        , clip =
-                            m.clip
-                                |> Maybe.andThen
-                                    (\( cut, id ) ->
-                                        if deleted id then
-                                            Nothing
+            recycle f m <|
+                notify "removed"
+                    (setFiles (List.filter (not << deleted << .id) fs)
+                        { m
+                            | selected = 0
+                            , clip =
+                                m.clip
+                                    |> Maybe.andThen
+                                        (\( cut, id ) ->
+                                            if deleted id then
+                                                Nothing
 
-                                        else
-                                            Just ( cut, id )
-                                    )
-                        , doc =
-                            if lost then
-                                Nothing
+                                            else
+                                                Just ( cut, id )
+                                        )
+                            , doc =
+                                if lost then
+                                    Nothing
 
-                            else
-                                m.doc
-                        , dirty = m.dirty || lost
-                    }
-                )
+                                else
+                                    m.doc
+                            , dirty = m.dirty || lost
+                        }
+                    )
 
         Clip cut id ->
             notify
@@ -664,7 +732,15 @@ change msg m =
                     change (Write f) m
 
         Write f ->
-            notify "saved" (setFiles (F.put { f | body = Just m.body } fs) { m | doc = Just f.id, dirty = False, folder = f.parent, selected = f.id })
+            record Saved <|
+                (if F.get f.id fs == Nothing then
+                    record Created
+
+                 else
+                    identity
+                )
+                <|
+                    notify "saved" (setFiles (F.put { f | body = Just m.body } fs) { m | doc = Just f.id, dirty = False, folder = f.parent, selected = f.id })
 
         Key k ->
             { m | calc = Calc.press (t m "error") k m.calc }
@@ -673,7 +749,7 @@ change msg m =
             { m | draft = pref }
 
         Apply ->
-            notify "done" { m | profile = { p | pref = m.draft } }
+            record Configured <| notify "done" { m | profile = { p | pref = m.draft } }
 
         Help ->
             { m | profile = { p | help = not p.help }, menu = Nothing }
@@ -686,7 +762,7 @@ change msg m =
             { r | query = s }
 
         Choose id ->
-            pick id
+            record Discovered (pick id)
 
         Propose s ->
             { m | proposal = s }
@@ -708,15 +784,49 @@ update msg m =
     let
         n =
             change msg m
+
+        changed =
+            m.profile /= n.profile
+
+        fx =
+            case msg of
+                MouseTest b ->
+                    Task.perform (ClickTime b) Time.now
+
+                Tone k ->
+                    audio k n
+
+                _ ->
+                    if tmp "playing" m /= tmp "playing" n || tmp "seek" m /= tmp "seek" n || setting "volume" m /= setting "volume" n || setting "mute" m /= setting "mute" n then
+                        audio
+                            (if tmp "playing" n == "1" then
+                                tmpDef "track" "rain" n
+
+                             else
+                                "stop"
+                            )
+                            n
+
+                    else if n.toast /= m.toast && n.toast /= "" && setting "tones" n == "1" then
+                        audio "test" n
+
+                    else
+                        Cmd.none
     in
-    if m.profile == n.profile then
-        ( n, Cmd.none )
+    ( if changed && m.blocked then
+        notify "fail" n
 
-    else if m.blocked then
-        ( notify "fail" n, Cmd.none )
+      else
+        n
+    , Cmd.batch
+        [ fx
+        , if changed && not m.blocked then
+            store (encode n.profile)
 
-    else
-        ( n, store (encode n.profile) )
+          else
+            Cmd.none
+        ]
+    )
 
 
 point fn =
@@ -727,6 +837,11 @@ subscriptions m =
     Sub.batch
         [ failed (always Error)
         , Time.every 1000 Tick
+        , if m.held == "" then
+            Sub.none
+
+          else
+            Sub.batch [ Time.every (toFloat (int (opt "repeatKey" "180" m))) (always Repeat), Events.onMouseUp (D.succeed (Run (\r -> { r | held = "" }))) ]
         , Events.onResize Resize
         , Events.onKeyDown
             (D.map
@@ -769,7 +884,12 @@ box cls =
 
 
 icon k =
-    img [ A.src (k ++ ".svg"), A.alt "", A.draggable "false" ] []
+    case Dict.get k tiles of
+        Just ( symbol, color ) ->
+            span [ A.class "glyph", A.style "--tile" color, A.attribute "aria-hidden" "true" ] [ text symbol ]
+
+        Nothing ->
+            img [ A.src (k ++ ".svg"), A.alt "", A.draggable "false" ] []
 
 
 hint m k =
@@ -831,9 +951,30 @@ view m =
                 Just w ->
                     Just ( key a, frame m w )
     in
-    div [ A.class ("desktop " ++ pref.color ++ " " ++ pref.paper), A.style "filter" ("brightness(" ++ String.fromInt pref.light ++ "%)"), H.on "mousedown" (D.succeed Background), popup Nothing ]
+    div
+        [ A.class
+            ("desktop "
+                ++ pref.color
+                ++ " "
+                ++ pref.paper
+                ++ " "
+                ++ opt "theme" "classic" m
+                ++ (if opt "focusRing" "0" m == "1" then
+                        " focusRing"
+
+                    else
+                        ""
+                   )
+            )
+        , A.style "filter" ("brightness(" ++ String.fromInt pref.light ++ "%) contrast(" ++ opt "contrast" "100" m ++ "%)")
+        , A.style "--text" (opt "fontSize" "14" m ++ "px")
+        , A.style "width" (px m.w)
+        , A.style "height" (px (m.h + 42))
+        , H.on "mousedown" (D.succeed Background)
+        , popup Nothing
+        ]
         [ box "brand" [ icon "logo", div [] [ text "Interlingue", em [] [ text "OS" ] ] ]
-        , div [ A.class "shortcuts", inert ] (List.map shortcut apps)
+        , div [ A.class "shortcuts", inert ] (List.map shortcut (List.filter (\a -> installed m a && List.member (key a) (String.words "files notes calc display lex panel web writer sheet bin")) apps))
         , Keyed.node "div" [ inert ] (List.filterMap visible apps)
         , div [ A.class "bar", inert ]
             [ btn m "start" StartMenu [ A.class "start", stop "mousedown" (D.succeed Noop) ] [ icon "logo", text (t m "start") ]
@@ -858,7 +999,7 @@ view m =
             ]
         , case m.menu of
             Just Start ->
-                div [ A.class "startmenu", stop "mousedown" (D.succeed Noop) ] [ box "banner" [ icon "logo", text "Interlingue OS" ], box "programs" (List.map shortcut apps), box "base" [ cmd m "about" (Show About), helpButton m ] ]
+                div [ A.class "startmenu", stop "mousedown" (D.succeed Noop) ] [ box "banner" [ icon "logo", text ("Interlingue OS  ·  " ++ opt "avatar" "★" m ++ " " ++ opt "profile" (t m "guest") m) ], box "programs" (List.map shortcut (List.filter (installed m) apps)), box "base" [ cmd m "about" (Show About), helpButton m ] ]
 
             Just (Context x y id) ->
                 div ([ A.class "context", stop "mousedown" (D.succeed Noop) ] ++ pos (max 0 (min (m.w - 208) x)) (max 0 (min (m.h - 310) y)))
@@ -976,6 +1117,9 @@ frame m w =
 
                 Lex ->
                     dictionary m
+
+                Extra _ ->
+                    box "suite" [ extraView k m ]
             ]
         , if w.full then
             blank
@@ -1002,6 +1146,12 @@ actions m file =
     let
         item f =
             [ cmd m "file.open" (Open f.id), cmd m "file.rename" (Show (Rename f)), cmd m "edit.copy" (Clip False f.id), cmd m "edit.cut" (Clip True f.id), cmd m "file.delete" (Show (Ask "delete" (Delete f))), cmd m "props" (Show (Info f)) ]
+                ++ (if kind f == "text" then
+                        [ cmd m "writer" (Run (openFor "writer" f)), cmd m "reader" (Run (openFor "reader" f)) ]
+
+                    else
+                        []
+                   )
     in
     [ cmd m "folder" (Show Create), btn m "edit.paste" Paste [ A.disabled (m.clip == Nothing) ] [ text (t m "edit.paste") ] ] ++ Maybe.withDefault [] (Maybe.map item file)
 
@@ -1015,7 +1165,7 @@ kind f =
         "file.folder"
 
     else
-        "text"
+        fileType (Maybe.withDefault "" f.body)
 
 
 count m f =
@@ -1125,6 +1275,10 @@ calculator m =
 
 
 display m =
+    visualControls True m
+
+
+visualControls alone m =
     let
         d =
             m.draft
@@ -1132,7 +1286,22 @@ display m =
         choice label keys current updatePref =
             labelView m label [ select [ H.onInput (updatePref >> Draft) ] (List.map (\k -> option [ A.value k, A.selected (current == k) ] [ text (t m k) ]) keys) ]
     in
-    box "settings" [ div [ A.class ("preview " ++ d.paper ++ " " ++ d.color), A.style "filter" ("brightness(" ++ String.fromInt d.light ++ "%)") ] [ box "sample" [ box "title" [ text (t m "ui.window") ] ] ], choice "paper" [ "hills", "sunset", "sea" ] d.paper (\v -> { d | paper = v }), choice "color" [ "blue", "green", "purple" ] d.color (\v -> { d | color = v }), labelView m "light" [ input [ A.type_ "range", A.min "45", A.max "125", A.value (String.fromInt d.light), H.onInput (\v -> Draft { d | light = Maybe.withDefault 100 (String.toInt v) }) ] [], text (String.fromInt d.light ++ "%") ], helpButton m, box "buttons" [ cmd m "settings.reset" (Draft defaults), cmd m "settings.apply" Apply ] ]
+    box "settings"
+        [ div [ A.class ("preview " ++ d.paper ++ " " ++ d.color), A.style "filter" ("brightness(" ++ String.fromInt d.light ++ "%)") ] [ box "sample" [ box "title" [ text (t m "ui.window") ] ] ]
+        , choice "paper" [ "hills", "sunset", "sea" ] d.paper (\v -> { d | paper = v })
+        , choice "color" [ "blue", "green", "purple" ] d.color (\v -> { d | color = v })
+        , labelView m "light" [ input [ A.type_ "range", A.min "45", A.max "125", A.value (String.fromInt d.light), H.onInput (\v -> Draft { d | light = Maybe.withDefault 100 (String.toInt v) }) ] [], text (String.fromInt d.light ++ "%") ]
+        , if alone then
+            helpButton m
+
+          else
+            blank
+        , if alone then
+            box "buttons" [ cmd m "settings.reset" (Draft defaults), cmd m "settings.apply" Apply ]
+
+          else
+            blank
+        ]
 
 
 labelView m k nodes =
@@ -1187,10 +1356,16 @@ dialogView m d =
             option [ A.value (String.fromInt id), A.selected (id == m.target) ] [ text (path m id) ]
 
         docs =
-            List.filter (\f -> f.body /= Nothing) fs
+            List.filter (\f -> kind f == "text") fs
 
         ( caption, contents, confirm ) =
             case d of
+                SaveFor _ ->
+                    named "file.save_as" [ labelView m "place" [ select [ H.onInput Target ] (List.map optionFor (0 :: List.map .id (List.filter (\f -> f.body == Nothing) fs))) ] ]
+
+                PickFor k ->
+                    ( t m "file.open", [ pickView k m ], False )
+
                 Create ->
                     named "folder" []
 
@@ -1240,3 +1415,880 @@ dialogView m d =
                 )
             ]
         ]
+
+
+
+-- Shared desktop actions and controls
+
+
+type Event
+    = Created
+    | Saved
+    | Sent
+    | Configured
+    | Downloaded
+    | Calculated
+    | Discovered
+
+
+record e m =
+    { m | events = List.take 40 (e :: m.events) }
+
+
+tiles =
+    Dict.fromList
+        [ ( "panel", ( "⚙", "#2875b3" ) ), ( "web", ( "◎", "#068dbe" ) ), ( "writer", ( "W", "#1251ad" ) ), ( "sheet", ( "Σ", "#0b873f" ) ), ( "mail", ( "✉", "#be7112" ) ), ( "forum", ( "¶", "#8343b3" ) ), ( "chat", ( "…", "#159980" ) ), ( "calendar", ( "31", "#ca3828" ) ), ( "media", ( "▶", "#6c48b8" ) ), ( "paint", ( "✎", "#bd3681" ) ), ( "reader", ( "R", "#bb3434" ) ), ( "terminal", ( ">_", "#132331" ) ), ( "bin", ( "♲", "#488994" ) ) ]
+
+
+tmp k m =
+    get k m.tmp
+
+
+tmpDef k d m =
+    fallback d (tmp k m)
+
+
+setting k m =
+    get k m.profile.data
+
+
+opt k d m =
+    fallback d (setting k m)
+
+
+put pairs m =
+    { m | tmp = set pairs m.tmp }
+
+
+saveData pairs m =
+    let
+        p =
+            m.profile
+    in
+    { m | profile = { p | data = set pairs p.data } }
+
+
+config pairs m =
+    saveData pairs m |> record Configured
+
+
+installed m a =
+    setting ("removed." ++ key a) m /= "1"
+
+
+line =
+    box "line"
+
+
+bar =
+    box "toolbar"
+
+
+pageBody =
+    box "pageBody"
+
+
+card =
+    box "card"
+
+
+shell side content =
+    box "split" [ box "side" side, pageBody content ]
+
+
+labelText m k =
+    text (t m k)
+
+
+act m k fn =
+    cmd m k (Run fn)
+
+
+pickButton label active msg =
+    button [ H.onClick msg, A.classList [ ( "chosen", active ) ] ] [ text label ]
+
+
+field placeholder val fn =
+    input [ A.placeholder placeholder, A.attribute "aria-label" placeholder, A.value val, H.onInput (fn >> Run) ] []
+
+
+entry m k =
+    field (t m k) (tmp k m) (\v -> put [ ( k, v ) ])
+
+
+area m k =
+    textarea [ A.value (tmp k m), A.placeholder (t m k), H.onInput (\v -> Run (put [ ( k, v ) ])) ] []
+
+
+choiceOf m k choices val fn =
+    labelView m k [ select [ H.onInput (fn >> Run) ] (List.map (\( v, l ) -> option [ A.selected (v == val), A.value v ] [ text l ]) choices) ]
+
+
+slider m k low high val fn =
+    labelView m k [ input [ A.type_ "range", A.min (num low), A.max (num high), A.value val, H.onInput (fn >> Run) ] [], text val ]
+
+
+check m k enabled fn =
+    labelView m k [ input [ A.type_ "checkbox", A.checked enabled, H.onCheck (fn >> Run) ] [] ]
+
+
+link m k =
+    cmd m k (Launch (Extra k))
+
+
+
+-- The bin stores independent snapshots. Restoring allocates fresh IDs.
+
+
+recycle f original m =
+    let
+        tree =
+            List.filter (\v -> F.inside f.id v.id original.profile.files) original.profile.files
+
+        saved =
+            E.encode 0 (E.list F.encode (f :: List.filter (\v -> v.id /= f.id) tree))
+    in
+    saveData [ ( "bin", packList (saved :: unpackList (setting "bin" m)) ) ]
+        (List.foldl
+            (\k r ->
+                if F.get (int (tmp (k ++ ".id") r)) tree /= Nothing then
+                    put [ ( k ++ ".id", "" ), ( k ++ ".dirty", "1" ) ] r
+
+                else
+                    r
+            )
+            m
+            [ "writer", "sheet", "paint" ]
+        )
+
+
+binView m =
+    let
+        entries =
+            unpackList (setting "bin" m)
+
+        fs =
+            m.profile.files
+
+        item i raw =
+            case D.decodeString (D.list F.decoder) raw of
+                Ok (f :: rest) ->
+                    let
+                        dest =
+                            if F.get f.parent fs == Nothing then
+                                0
+
+                            else
+                                f.parent
+
+                        name =
+                            if F.named dest f.name fs == Nothing then
+                                f.name
+
+                            else
+                                F.unique dest f.name fs 2
+
+                        restore r =
+                            launch Files (setFiles (F.clone (f :: rest) dest f name fs) { r | folder = dest, selected = F.next fs }) |> saveData [ ( "bin", packList (without i entries) ) ]
+                    in
+                    card [ line [ strong [] [ text f.name ], text (path m dest), act m "file.restore" restore ] ]
+
+                _ ->
+                    blank
+    in
+    pageBody
+        (if entries == [] then
+            [ labelText m "empty" ]
+
+         else
+            cmd m "emptyBin" (Show (Ask "emptyTrash" (Run (saveData [ ( "bin", "" ) ])))) :: List.indexedMap item entries
+        )
+
+
+
+-- Common virtual file format for editors
+
+
+fileType body =
+    if String.startsWith "IEOS/2/" body then
+        let
+            k =
+                String.dropLeft 7 body |> String.split "\n" |> List.head |> Maybe.withDefault ""
+        in
+        if List.member k [ "sheet", "writer", "paint" ] then
+            k
+
+        else
+            "text"
+
+    else
+        "text"
+
+
+docFields k m =
+    unpack (tmp (k ++ ".data") m)
+
+
+docId k m =
+    int (tmp (k ++ ".id") m)
+
+
+docName k m =
+    case F.get (docId k m) m.profile.files of
+        Just f ->
+            f.name
+
+        Nothing ->
+            t m "untitled"
+                ++ (case k of
+                        "writer" ->
+                            ".ied"
+
+                        "sheet" ->
+                            ".ies"
+
+                        _ ->
+                            ".iep"
+                   )
+
+
+docText f =
+    let
+        raw =
+            Maybe.withDefault "" f.body
+    in
+    if kind f == "writer" then
+        get "body" (unpack (String.dropLeft 14 raw))
+
+    else
+        raw
+
+
+loadDoc k id fields m =
+    put [ ( k ++ ".id", id ), ( k ++ ".dirty", "" ), ( k ++ ".data", pack fields ), ( "undo", "" ), ( "redo", "" ), ( "selection", "" ), ( "preview", "" ), ( "active", "A1" ), ( "paintStart", "" ), ( "page", "0" ) ] m
+
+
+guardDoc k fn m =
+    if tmp (k ++ ".dirty") m == "1" then
+        ask (Ask "keepWork" (Run fn)) m
+
+    else
+        fn m
+
+
+openFor k f m =
+    let
+        raw =
+            Maybe.withDefault "" f.body
+
+        fields =
+            if kind f == "text" || k == "reader" then
+                Dict.singleton "body" (docText f)
+
+            else
+                unpack (String.dropLeft (8 + String.length k) raw)
+
+        ready =
+            { m | dialog = Nothing, menu = Nothing }
+    in
+    if not (installed m (Extra k)) then
+        notify "missing" ready
+
+    else if docId k m == f.id && tmp (k ++ ".dirty") m == "1" then
+        launch (Extra k) ready
+
+    else
+        guardDoc k (loadDoc k (num f.id) fields >> launch (Extra k)) ready
+
+
+compatible k f =
+    f.body /= Nothing && (kind f == k || (List.member k [ "writer", "reader" ] && kind f == "text") || (k == "reader" && kind f == "writer") || k == "mail")
+
+
+pickView k m =
+    let
+        files =
+            List.filter (compatible k) m.profile.files
+
+        item f =
+            button
+                [ A.type_ "button"
+                , H.onClick
+                    (Run
+                        (if k == "mail" then
+                            \r -> put [ ( "attach", pack (Dict.fromList [ ( "name", f.name ), ( "raw", Maybe.withDefault "" f.body ) ]) ) ] { r | dialog = Nothing }
+
+                         else
+                            openFor k f
+                        )
+                    )
+                ]
+                [ icon
+                    (if kind f == "text" then
+                        "notes"
+
+                     else
+                        kind f
+                    )
+                , text (path m f.id)
+                ]
+    in
+    box "picker"
+        (if List.isEmpty files then
+            [ labelText m "none" ]
+
+         else
+            List.map item files
+        )
+
+
+editDoc k fields m =
+    put [ ( k ++ ".dirty", "1" ), ( k ++ ".data", pack fields ) ] m
+
+
+writeDoc k f m =
+    let
+        body =
+            "IEOS/2/" ++ k ++ "\n" ++ pack (docFields k m)
+
+        fs =
+            m.profile.files
+
+        noteState =
+            if m.doc == Just f.id then
+                { m | doc = Nothing, dirty = True }
+
+            else
+                m
+    in
+    setFiles (F.put { f | body = Just body } fs) { noteState | folder = f.parent, selected = f.id }
+        |> put [ ( k ++ ".id", num f.id ), ( k ++ ".dirty", "" ) ]
+        |> (if F.get f.id fs == Nothing then
+                record Created
+
+            else
+                identity
+           )
+        |> record Saved
+        |> notify "saved"
+
+
+saveNamed k name m =
+    let
+        fs =
+            m.profile.files
+    in
+    if not (F.valid name) then
+        { m | warning = "invalid" }
+
+    else
+        case F.named m.target name fs of
+            Nothing ->
+                writeDoc k (File (F.next fs) m.target name (Just "")) m
+
+            Just f ->
+                if kind f /= k && not (k == "writer" && kind f == "text") then
+                    { m | warning = "invalid" }
+
+                else if docId k m == f.id then
+                    writeDoc k f m
+
+                else
+                    ask (Ask "replace" (Run (writeDoc k f))) m
+
+
+saveDoc k m =
+    case F.get (docId k m) m.profile.files of
+        Just f ->
+            writeDoc k f m
+
+        Nothing ->
+            ask (SaveFor k) m
+
+
+docBar k m =
+    bar
+        [ act m "new" (guardDoc k (loadDoc k "" Dict.empty))
+        , cmd m "file.open" (Show (PickFor k))
+        , act m "file.save" (saveDoc k)
+        , cmd m "file.save_as" (Show (SaveFor k))
+        , strong []
+            [ text
+                ((if tmp (k ++ ".dirty") m == "1" then
+                    "* "
+
+                  else
+                    ""
+                 )
+                    ++ docName k m
+                )
+            ]
+        ]
+
+
+closeExtra k m =
+    let
+        close r =
+            remove (Extra k) r
+    in
+    case k of
+        "media" ->
+            close (put [ ( "playing", "0" ) ] m)
+
+        "web" ->
+            close (put [ ( "tabs", "" ), ( "tab", "" ), ( "address", "" ), ( "webPane", "" ) ] m)
+
+        "panel" ->
+            close { m | held = "" }
+
+        _ ->
+            close m
+
+
+extraView k m =
+    case k of
+        "bin" ->
+            binView m
+
+        "panel" ->
+            panelView m
+
+        _ ->
+            blank
+
+
+
+-- Local control panel
+
+
+virtualSize m =
+    let
+        ( w, h ) =
+            m.viewport
+
+        ( x, y ) =
+            case setting "resolution" m of
+                "800×600" ->
+                    ( 800, 600 )
+
+                "1024×768" ->
+                    ( 1024, 768 )
+
+                _ ->
+                    ( w, h )
+
+        r =
+            { m | w = min x w, h = min y h - 42 }
+    in
+    { r | wins = List.map (fit r) r.wins }
+
+
+virtualTime m now =
+    Time.millisToPosix (Time.posixToMillis now + int (setting "offset" m))
+
+
+pad2 n =
+    String.padLeft 2 '0' (num n)
+
+
+dateOf m =
+    let
+        months =
+            [ Time.Jan, Time.Feb, Time.Mar, Time.Apr, Time.May, Time.Jun, Time.Jul, Time.Aug, Time.Sep, Time.Oct, Time.Nov, Time.Dec ]
+
+        index =
+            List.indexedMap Tuple.pair months |> List.filter (\( _, v ) -> v == Time.toMonth m.zone m.now) |> List.head |> Maybe.map Tuple.first |> Maybe.withDefault 0
+    in
+    String.join "-" [ num (Time.toYear m.zone m.now), pad2 (index + 1), pad2 (Time.toDay m.zone m.now) ]
+
+
+dayNumber s =
+    let
+        parts =
+            String.split "-" s
+
+        y =
+            int (at 0 parts)
+
+        mo =
+            int (at 1 parts)
+
+        yr =
+            if mo < 3 then
+                y - 1
+
+            else
+                y
+
+        mm =
+            if mo < 3 then
+                mo + 9
+
+            else
+                mo - 3
+    in
+    yr * 365 + yr // 4 - yr // 100 + yr // 400 + (153 * mm + 2) // 5 + int (at 2 parts)
+
+
+minutes s =
+    int (String.left 2 s) * 60 + int (String.right 2 s)
+
+
+applyDate m =
+    let
+        days =
+            dayNumber (tmpDef "date" (dateOf m) m) - dayNumber (dateOf m)
+
+        delta =
+            days * 1440 + minutes (tmpDef "hour" m.clock m) - minutes m.clock
+    in
+    config [ ( "offset", num (int (setting "offset" m) + delta * 60000) ) ] m |> notify "done"
+
+
+localDate m =
+    if setting "region" m == "EU" then
+        String.split "-" (dateOf m) |> List.reverse |> String.join "."
+
+    else
+        dateOf m
+
+
+dateInput k typ val =
+    input [ A.type_ typ, A.value val, H.onInput (\v -> Run (put [ ( k, v ) ])) ] []
+
+
+audio k m =
+    sound
+        ( k
+        , if setting "mute" m == "1" then
+            0
+
+          else
+            int (opt "volume" "35" m)
+        , int (tmp "progress" m)
+        )
+
+
+tickExtras now m =
+    let
+        elapsed =
+            int (tmp "progress" m) + 1
+
+        playing =
+            tmp "playing" m == "1"
+
+        r =
+            if not playing then
+                m
+
+            else if elapsed >= 60 then
+                put [ ( "progress", "0" ), ( "playing", "0" ) ] m
+
+            else
+                put [ ( "progress", num elapsed ) ] m
+
+        due raw =
+            let
+                event =
+                    unpack raw
+            in
+            get "alarm" event == "1" && get "when" event == dateOf m ++ " " ++ m.clock && setting ("seen." ++ raw) m == ""
+    in
+    case List.filter due (unpackList (setting "agenda" m)) |> List.head of
+        Nothing ->
+            r
+
+        Just raw ->
+            notify (t m "reminder" ++ " · " ++ get "name" (unpack raw)) (saveData [ ( "seen." ++ raw, "1" ) ] r)
+
+
+typeKey s m =
+    let
+        val =
+            tmp "keyTest" m
+    in
+    put
+        [ ( "keyTest"
+          , if s == "⌫" then
+                String.dropRight 1 val
+
+            else
+                val ++ s
+          )
+        ]
+        m
+
+
+testClick primary now m =
+    let
+        ms =
+            Time.posixToMillis now
+
+        isPrimary =
+            primary /= (setting "swap" m == "1")
+
+        result =
+            if not isPrimary then
+                "secondary"
+
+            else if ms - m.lastClick < int (opt "double" "450" m) then
+                "okClick"
+
+            else
+                "primary"
+    in
+    put [ ( "mouseResult", result ) ]
+        { m
+            | lastClick =
+                if isPrimary && result == "primary" then
+                    ms
+
+                else
+                    0
+        }
+
+
+panelView m =
+    let
+        categories =
+            String.words "display system.keyboard system.mouse sound network system startDate language profile access account.privacy"
+
+        section =
+            tmpDef "panel" "display" m
+
+        tab k =
+            pickButton (t m k) (k == section) (Run (put [ ( "panel", k ) ]))
+
+        range k lo hi d =
+            slider m k lo hi (opt k d m) (\v -> config [ ( k, v ) ])
+
+        toggle k =
+            check m k (setting k m == "1") (\b -> config [ ( k, flag b ) ])
+
+        choice k values =
+            choiceOf m k (List.map (\v -> ( v, t m v )) values) (opt k (at 0 values) m) (\v -> config [ ( k, v ) ])
+
+        keyboard =
+            let
+                rowKeys s =
+                    box "keypad"
+                        (List.map
+                            (\c ->
+                                let
+                                    k =
+                                        String.fromChar c
+                                in
+                                button
+                                    [ H.on "mousedown" (D.succeed (Hold k))
+                                    , H.on "mouseup" (D.succeed (Run (\r -> { r | held = "" })))
+                                    , H.on "keydown"
+                                        (D.map
+                                            (\v ->
+                                                if v == "Enter" then
+                                                    Run (typeKey k)
+
+                                                else
+                                                    Noop
+                                            )
+                                            (D.field "key" D.string)
+                                        )
+                                    ]
+                                    [ text k ]
+                            )
+                            (String.toList s)
+                        )
+
+                keys =
+                    if setting "layoutKey" m == "QWERTY" then
+                        [ "qwertyuiop", "asdfghjkl", "zxcvbnm" ]
+
+                    else
+                        [ "azertyuiop", "qsdfghjklm", "wxcvbn" ]
+            in
+            [ choice "layoutKey" [ "AZERTY", "QWERTY" ], range "repeatKey" 65 600 "180", labelText m "hold", area m "keyTest" ] ++ List.map rowKeys (keys ++ [ "áéíóúüñç⌫", "ÁÉÍÓÚÜÑÇ" ]) ++ [ line [ button [ H.onClick (Run (typeKey " ")) ] [ text "␣" ], act m "clear" (put [ ( "keyTest", "" ) ]) ], card [ strong [] [ labelText m "shortcutsKey" ], p [] [ labelText m "keys" ] ] ]
+
+        mouse =
+            let
+                ( x, y ) =
+                    m.mouse
+
+                factor =
+                    int (opt "speed" "100" m)
+
+                move dx dy =
+                    Run (\r -> { r | mouse = ( clamp 0 96 (dx * factor // 400), clamp 0 95 (dy * factor // 130) ) })
+            in
+            [ range "speed" 30 180 "100"
+            , range "double" 150 1000 "450"
+            , toggle "swap"
+            , choice "cursor" [ "dark", "lightCursor" ]
+            , range "size" 14 48 "24"
+            , p [] [ labelText m "testMouse" ]
+            , div [ A.class "testarea", A.style "width" "min(400px,100%)", H.on "mousemove" (D.map2 move (D.field "offsetX" D.int) (D.field "offsetY" D.int)), H.on "mousedown" (D.map (\b -> MouseTest (b == 0)) (D.field "button" D.int)), H.preventDefaultOn "contextmenu" (D.succeed ( Noop, True )) ]
+                [ span
+                    [ A.style "position" "absolute"
+                    , A.style "pointer-events" "none"
+                    , A.style "left" (num x ++ "%")
+                    , A.style "top" (num y ++ "%")
+                    , A.style "color"
+                        (if setting "cursor" m == "lightCursor" then
+                            "white"
+
+                         else
+                            "#142642"
+                        )
+                    , A.style "text-shadow" "0 0 3px #335"
+                    , A.style "font-size" (opt "size" "24" m ++ "px")
+                    ]
+                    [ text "➤" ]
+                ]
+            , card [ labelText m (tmp "mouseResult" m) ]
+            ]
+
+        network =
+            let
+                net =
+                    opt "network" "Biblioteca" m
+
+                connect s r =
+                    if s == "Montes" then
+                        notify "weak" r
+
+                    else if s == "Club" && tmp "account.password" r /= "saluto" then
+                        notify "wrong" r
+
+                    else
+                        config [ ( "network", s ) ] r |> notify "online"
+
+                item ( s, power ) =
+                    card
+                        [ line
+                            [ strong [] [ text s ]
+                            , labelText m "signal"
+                            , text (num power ++ "%")
+                            , if net == s then
+                                act m "disconnect" (config [ ( "network", "offline" ) ])
+
+                              else
+                                act m "connect" (connect s)
+                            ]
+                        , if net == s then
+                            text (t m "props" ++ " · 192.0.2.15 · Wi-Fi · " ++ num (power * 2) ++ " Mb/s")
+
+                          else
+                            blank
+                        ]
+            in
+            [ p []
+                [ labelText m
+                    (if net == "offline" then
+                        "offline"
+
+                     else
+                        "online"
+                    )
+                ]
+            , input [ A.type_ "password", A.placeholder (t m "account.password"), A.value (tmp "account.password" m), H.onInput (\s -> Run (put [ ( "account.password", s ) ])) ] []
+            , small [] [ labelText m "passwordHint" ]
+            ]
+                ++ List.map item [ ( "Biblioteca", 94 ), ( "Club", 64 ), ( "Montes", 4 ) ]
+
+        system =
+            let
+                running w =
+                    line
+                        [ icon (key w.app)
+                        , cmd m (key w.app) (Launch w.app)
+                        , if w.app == Extra "panel" then
+                            blank
+
+                          else
+                            cmd m "end" (Close w.app)
+                        ]
+
+                item a =
+                    let
+                        k =
+                            key a
+                    in
+                    line
+                        [ icon k
+                        , labelText m k
+                        , case a of
+                            Extra _ ->
+                                if List.member k [ "panel", "bin" ] then
+                                    blank
+
+                                else if installed m a then
+                                    btn m "uninstall" (Run (config [ ( "removed." ++ k, "1" ) ])) [ A.disabled (window m a /= Nothing) ] [ labelText m "uninstall" ]
+
+                                else
+                                    act m "install" (config [ ( "removed." ++ k, "0" ) ])
+
+                            _ ->
+                                blank
+                        ]
+
+                used =
+                    String.length (E.encode 0 (encode m.profile)) * 2
+            in
+            [ card [ labelText m "systemInfo" ], line [ labelText m "storage", progress [ A.max "5242880", A.value (num used) ] [], text (num used ++ " / 5242880 B") ], h3 [] [ labelText m "tasks" ], box "running" (List.map running m.wins), h3 [] [ labelText m "installed" ], box "installed" (List.map item apps) ]
+
+        visual =
+            let
+                val k d =
+                    tmpDef ("draft." ++ k) (opt k d m) m
+
+                draft k v =
+                    put [ ( "draft." ++ k, v ) ]
+
+                settings =
+                    [ ( "theme", "classic" ), ( "contrast", "100" ), ( "resolution", "auto" ), ( "fontSize", "14" ) ]
+
+                options k values =
+                    choiceOf m k (List.map (\v -> ( v, t m v )) values) (val k (at 0 values)) (draft k)
+
+                apply r =
+                    config (List.map (\( k, d ) -> ( k, val k d )) settings) r |> virtualSize
+
+                reset r =
+                    put (List.map (\( k, d ) -> ( "draft." ++ k, d )) settings) { r | draft = defaults }
+            in
+            [ div [ A.class (val "theme" "classic"), A.style "--text" (val "fontSize" "14" ++ "px"), A.style "filter" ("contrast(" ++ val "contrast" "100" ++ "%)") ] [ visualControls False m ], options "resolution" [ "auto", "800×600", "1024×768" ], options "theme" [ "classic", "flat" ], slider m "contrast" 60 150 (val "contrast" "100") (draft "contrast"), slider m "fontSize" 12 20 (val "fontSize" "14") (draft "fontSize"), line [ act m "settings.reset" reset, act m "settings.apply" (apply >> change Apply) ] ]
+
+        content =
+            case section of
+                "display" ->
+                    visual
+
+                "system.keyboard" ->
+                    keyboard
+
+                "system.mouse" ->
+                    mouse
+
+                "sound" ->
+                    [ range "volume" 0 100 "35", toggle "mute", toggle "tones", cmd m "test" (Tone "test") ]
+
+                "network" ->
+                    network
+
+                "system" ->
+                    system
+
+                "startDate" ->
+                    [ card [ text (localDate m ++ "   " ++ m.clock) ], line [ dateInput "date" "date" (tmpDef "date" (dateOf m) m), dateInput "hour" "time" (tmpDef "hour" m.clock m) ], line [ act m "settings.apply" applyDate, act m "settings.reset" (config [ ( "offset", "0" ) ] >> put [ ( "date", "" ), ( "hour", "" ) ]) ] ]
+
+                "language" ->
+                    [ labelText m "dateHint", choice "region" [ "ISO", "EU" ], card [ text (localDate m) ], helpButton m ]
+
+                "profile" ->
+                    [ labelView m "name" [ field (t m "guest") (setting "profile" m) (\s -> config [ ( "profile", s ) ]) ], choice "avatar" [ "★", "◆", "☀", "☘", "♫" ], h2 [] [ text (opt "avatar" "★" m ++ " " ++ opt "profile" (t m "guest") m) ] ]
+
+                "access" ->
+                    [ toggle "focusRing", range "fontSize" 12 20 "14", range "contrast" 60 150 "100", helpButton m ]
+
+                _ ->
+                    [ p [] [ labelText m "privacyInfo" ], check m "historyOpt" (setting "historyOpt" m /= "0") (\b -> config [ ( "historyOpt", flag b ) ]), act m "clear" (saveData [ ( "history", "" ) ] >> notify "changed") ]
+    in
+    box "layout" [ shell (List.map tab categories) (h2 [] [ labelText m section ] :: content), box "status" [ labelText m "sim" ] ]

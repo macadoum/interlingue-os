@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
@@ -121,7 +122,7 @@ test('Bureau Elm hors connexion',async t=>{
  await launch('Dictionarium')
  await loc('.terms').waitFor()
  const {entries}=load()
- assert.equal(await loc('.terms button').count(),entries.length+19)
+ assert.equal(await loc('.terms button').count(),entries.length+19+JSON.parse(readFileSync('lexicon/suite.json')).length)
  for(const q of ['Aperter','Ouvrir','Open']){
   await loc('.lex input').fill(q)
   await button('.terms','Aperter').press('Enter')

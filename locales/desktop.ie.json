@@ -27,7 +27,7 @@
   "empty": "Li fólder es vacui.",
   "invalid": "Nómine ínvalid o ja usat.",
   "bad": "Ti operation es ínpossibil.",
-  "delete": "Deleter permanentmen, inclus li contenete?",
+  "delete": "Mover al paper-corb, inclus li contenete?",
   "discard": "Abandonar li modificationes ne gardat?",
   "replace": "Remplazzar li file existent?",
   "yes": "Yes",

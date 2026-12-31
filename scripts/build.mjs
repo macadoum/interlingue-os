@@ -11,6 +11,15 @@ for(const item of read('lexicon/desktop.json')){
   if(!ie || terms.some(t=>t.id===item.id) || item.status!=='pending') throw Error(item.id)
   terms.push({...item,ie})
 }
+
+for (const item of read('lexicon/suite.json')) {
+  const {id,ie,fr,en,status}=item
+  const key=id.slice(8)
+  if(!id.startsWith('desktop.') || !ie || !fr || !en || status!=='pending' || key in ui || terms.some(t=>t.id===id)) throw Error(id)
+  ui[key]=ie
+  terms.push(item)
+}
+Object.assign(ui,read('locales/suite.ie.json'))
 const flags = JSON.stringify({ui:Object.entries(ui),terms, slogan:catalog.slogan}).replaceAll('<', '\\u003c')
 cpSync('public', 'dist', { recursive: true })
 copyFileSync('LICENSE', 'dist/LICENSE.txt')

@@ -1,0 +1,29 @@
+.programs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));background:linear-gradient(90deg,white 50%,#dcecff 50%)}
+.startmenu{width:min(494px,100%)}.programs button{font-size:13px;padding:5px;gap:7px}.programs img,.programs .glyph{width:32px;height:32px}
+.glyph{display:inline-grid;place-items:center;vertical-align:middle;background:linear-gradient(145deg,#fff9,#fff0 60%),var(--tile);border:1px solid #fff9;border-radius:20%;color:white;text-shadow:1px 1px 2px #1236;font:bold 15px Georgia;flex:none;width:21px;height:21px;box-shadow:inset 0 -2px 3px #0004,0 1px 2px #1237}
+.programs .glyph{font-size:21px}.shortcuts .glyph{width:47px;height:47px;font-size:30px}
+.shortcuts{max-width:230px}.tasks button{overflow:hidden}
+.suite{display:flex;flex-direction:column;flex:1;min-height:0;min-width:0;font-size:var(--text,14px)}
+.suite button,.picker button,.plus{font-size:inherit}
+.suite button:hover:not(:disabled){color:#152642}
+.suite .toolbar,.suite .address{flex-wrap:wrap;font-size:inherit}
+.suite .toolbar button,.suite .line button,.plus{background:linear-gradient(#fff,#eae8dc);border:1px solid #a1a1a1;padding:4px 7px}
+.suite button.chosen,.suite button.chosen:hover{color:white;background:var(--rim)}
+.suite .line,.line{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:6px 0}
+.suite input:not([type=checkbox]),.suite select{min-width:0;max-width:100%}.suite input[type=checkbox]{width:17px;height:17px;flex:none}
+.suite textarea{display:block;width:100%;min-height:84px;flex:1}
+.suite label{margin:8px 0}.suite label span{min-width:110px}
+.suite h2,.suite h3{margin:8px 0;color:var(--rim)}
+.suite .side{background:linear-gradient(#e9f4ff,#bad2f8);width:183px;overflow:auto;flex:none;padding:6px;border-right:1px solid #809cca}
+.side button,.item{width:100%;text-align:left;overflow-wrap:anywhere;display:flex;align-items:center;gap:6px}
+.item{border-bottom:1px solid #d5ddec;padding:8px 5px}
+.pageBody{padding:14px;background:white;overflow:auto;min-width:0;flex:1;overflow-wrap:anywhere;user-select:text}
+.suite .status{white-space:normal}.sheet table{border-collapse:collapse}.sheet td,.sheet th{border:1px solid #c0c8d1;padding:0}.sheet th{background:#e8e8db;font-weight:400;padding:4px}.sheet td input{width:100%;min-width:90px!important;border:0}.sheet td.active{outline:2px solid #158332;outline-offset:-2px}
+.panel .settings{padding:0}.panel .preview{max-width:100%}.suite .card{padding:10px;background:#eef5ff;border:1px solid #bccfe8;border-radius:5px;margin:6px 0;white-space:pre-wrap}
+.flat .title,.flat .bar,.flat .banner{background:var(--rim)}.flat .window{border-radius:1px}
+.desktop.focusRing :focus{outline:3px solid orange;outline-offset:-3px}
+.desktop .content,.desktop .toolbar,.desktop .status,.desktop .address,.desktop .title,.desktop .shortcuts button,.desktop .programs button{font-size:var(--text)}
+.testarea{position:relative;height:130px;background:#e7f2ff;overflow:hidden;border:1px solid #7d96b0;cursor:none}
+.keypad{display:flex;flex-wrap:wrap;justify-content:center;gap:2px}.keypad button{padding:6px;min-width:8%;background:linear-gradient(#fff,#dadbe2);border:1px solid #abb}
+@container(max-width:520px){.suite .side{width:100%;height:auto;max-height:105px;border-bottom:1px solid #a2b3d5}.side button{width:auto;display:inline-flex}.suite .split{flex-direction:column}.suite .toolbar{max-height:108px;overflow:auto}}
+@media(max-width:650px){.shortcuts button{width:95px}.shortcuts{max-width:202px}.programs button{font-size:12px}.programs .glyph,.programs img{width:23px;height:23px;font-size:15px}.tasks{overflow:auto}.tasks button{min-width:27px}}
