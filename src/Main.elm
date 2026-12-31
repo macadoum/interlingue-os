@@ -13,6 +13,7 @@ import Html.Events as H
 import Html.Keyed as Keyed
 import Json.Decode as D
 import Json.Encode as E
+import Learn
 import Lexicon exposing (Entry)
 import Mines
 import Set
@@ -22,6 +23,18 @@ import Study
 import Task
 import Time
 import Writer
+
+
+port transfer : ( String, E.Value ) -> Cmd msg
+
+
+port imported : (D.Value -> msg) -> Sub msg
+
+
+port inspect : (String -> msg) -> Sub msg
+
+
+port feedback : (String -> msg) -> Sub msg
 
 
 port sound : ( String, Int, Int ) -> Cmd msg
@@ -50,7 +63,7 @@ gameKeys =
 
 
 apps =
-    [ Files, Notes, Calc, Display, Lex ] ++ List.map Extra (String.words "panel web writer sheet mail forum chat calendar media paint reader terminal bin") ++ List.map Extra gameKeys
+    [ Files, Notes, Calc, Display, Lex ] ++ List.map Extra (String.words "academy panel web writer sheet mail forum chat calendar media paint reader terminal bin") ++ List.map Extra gameKeys
 
 
 key a =
@@ -127,7 +140,8 @@ type alias Model =
     , slogan : String
     , profile : Profile
     , events : List Event
-    , known : Set.Set String
+    , portal : Bool
+    , day : Int
     , mines : Mines.Model
     , snake : Snake.Model
     , chess : Study.Chess
@@ -167,7 +181,7 @@ type alias Model =
 
 
 type alias Flags =
-    { ui : List (List String), terms : List Entry, slogan : String, profile : D.Value, seed : Int, w : Int, h : Int }
+    { portal : Bool, day : Int, ui : List (List String), terms : List Entry, slogan : String, profile : D.Value, seed : Int, w : Int, h : Int }
 
 
 init : Flags -> ( Model, Cmd Msg )
@@ -205,11 +219,12 @@ init flags =
     in
     ( virtualSize
         { ui = ui
-        , terms = flags.terms
+        , terms = List.sortBy (.ie >> Lexicon.fold) flags.terms
         , slogan = flags.slogan
         , profile = p
         , events = []
-        , known = Set.empty
+        , portal = flags.portal
+        , day = flags.day
         , mines = Mines.init flags.seed "beginner"
         , snake = Snake.init flags.seed
         , chess = Study.Chess 60
@@ -299,6 +314,8 @@ type Msg
     | Query String
     | Choose String
     | Propose String
+    | Transfer String E.Value
+    | Import D.Value
     | Submit
     | Error
     | Dismiss
@@ -382,7 +399,7 @@ launch a m =
                                 ( 302, 382 )
 
                             Lex ->
-                                ( 685, 454 )
+                                ( 840, 596 )
 
                             Display ->
                                 ( 456, 464 )
@@ -512,7 +529,7 @@ change msg m =
             testClick primary now m
 
         Launch a ->
-            launch a m
+            launch a m |> whenStep (a == Extra "bin" && setting "trashed" m /= "") "bin"
 
         Focus a ->
             modify a identity
@@ -612,7 +629,8 @@ change msg m =
             in
             tickExtras actual
                 { m
-                    | mines = Mines.update (Mines.Clock (Time.posixToMillis actual)) m.mines
+                    | day = Time.posixToMillis actual // 86400000
+                    , mines = Mines.update (Mines.Clock (Time.posixToMillis actual)) m.mines
                     , now = now
                     , clock = pad (Time.toHour m.zone now) ++ ":" ++ pad (Time.toMinute m.zone now)
                     , ttl = max 0 (m.ttl - 1)
@@ -647,7 +665,7 @@ change msg m =
             closed
 
         Escape ->
-            { closed | menu = Nothing, drag = Nothing }
+            put [ ( "inspect", "" ) ] { closed | menu = Nothing, drag = Nothing }
 
         Input s ->
             { m | input = s, warning = "" }
@@ -688,14 +706,14 @@ change msg m =
 
                 Just Create ->
                     if F.valid name && F.named m.folder name fs == Nothing then
-                        record Created (finish (File (F.next fs) m.folder name Nothing))
+                        record Created (finish (File (F.next fs) m.folder name Nothing)) |> step "folder"
 
                     else
                         bad
 
                 Just (Rename f) ->
                     if F.valid name && Maybe.withDefault f.id (Maybe.map .id (F.named f.parent name fs)) == f.id then
-                        finish { f | name = name }
+                        finish { f | name = name } |> whenStep (f.body /= Nothing && f.name /= name) "rename"
 
                     else
                         bad
@@ -800,10 +818,10 @@ change msg m =
                         notify "bad" { m | menu = Nothing }
 
                     else if cut then
-                        finish { f | parent = dest } |> (\r -> { r | clip = Nothing })
+                        finish { f | parent = dest } |> (\r -> { r | clip = Nothing }) |> whenStep (f.body /= Nothing) "move"
 
                     else
-                        notify "changed" (setFiles (F.clone fs dest f newName fs) { m | selected = F.next fs })
+                        notify "changed" (setFiles (F.clone fs dest f newName fs) { m | selected = F.next fs }) |> whenStep (f.body /= Nothing) "copy"
 
         Edit s ->
             { m | body = s, dirty = True }
@@ -841,26 +859,52 @@ change msg m =
             { m | draft = pref }
 
         Apply ->
-            record Configured <| notify "done" { m | profile = { p | pref = m.draft } }
+            notify "done" { m | profile = { p | pref = m.draft } }
+                |> whenStep (p.pref.paper /= m.draft.paper) "paper"
+                |> whenStep (p.pref.color /= m.draft.color) "color"
+                |> whenStep (p.pref.light /= m.draft.light) "light"
+                |> record Configured
 
         Help ->
-            { m | profile = { p | help = not p.help }, menu = Nothing }
+            assistance
+                (if p.help then
+                    "aid2"
+
+                 else
+                    "aid1"
+                )
+                { m | menu = Nothing }
 
         Query s ->
             let
                 r =
-                    pick (List.head (List.filter (Lexicon.matches s) m.terms) |> Maybe.map .id |> Maybe.withDefault "")
+                    pick (List.head (resultsFor s m) |> Maybe.map .id |> Maybe.withDefault "")
             in
             { r | query = s }
 
         Choose id ->
-            discover id (pick id)
+            discover id (pick id) |> put [ ( "reveal", id ) ]
 
         Propose s ->
             { m | proposal = s }
 
+        Transfer _ _ ->
+            m
+
+        Import raw ->
+            case D.decodeValue profileDecoder raw of
+                Ok candidate ->
+                    if validProfile candidate then
+                        ask (Ask "replaceProfile" (Transfer "replace" (encode candidate))) m
+
+                    else
+                        notify "badProfile" m
+
+                Err _ ->
+                    notify "badProfile" m
+
         Submit ->
-            notify "saved" { m | profile = { p | proposals = Dict.insert m.term (String.trim m.proposal) p.proposals } }
+            notify "saved" { m | profile = { p | proposals = Dict.insert m.term (String.trim m.proposal) p.proposals } } |> saveData (List.map (\k -> ( k ++ m.term, correctionField k m )) [ "reason", "sourceRef", "usage" ])
 
         Error ->
             notify "fail" m
@@ -889,6 +933,17 @@ update msg m =
 
         fx =
             case msg of
+                Transfer op data ->
+                    transfer ( op, data )
+
+                Confirm ->
+                    case m.dialog of
+                        Just (Ask _ (Transfer op data)) ->
+                            transfer ( op, data )
+
+                        _ ->
+                            Cmd.none
+
                 Uncover i ->
                     Task.perform (\now -> Run (mineAction (Mines.Open (Time.posixToMillis now) i))) Time.now
 
@@ -940,7 +995,10 @@ point fn =
 
 subscriptions m =
     Sub.batch
-        [ failed (always Error)
+        [ imported Import
+        , feedback (\s -> Run (notify s))
+        , inspect (\k -> Run (review k))
+        , failed (always Error)
         , blurGame (always (Run (snakeAction Snake.Suspend)))
         , if m.snake.phase == Snake.Moving then
             Time.every (Snake.interval m.snake) (always (Run (snakeAction Snake.Step)))
@@ -1020,7 +1078,7 @@ hint m k =
 
 
 btn m k action attrs content =
-    button ([ A.title (hint m k), A.attribute "aria-label" (t m k), H.onClick action ] ++ attrs) content
+    button ([ A.attribute "data-term" k, A.title (hint m k), A.attribute "aria-label" (t m k), H.onClick action ] ++ attrs) content
 
 
 cmd m k action =
@@ -1044,6 +1102,14 @@ blank =
 
 
 view m =
+    if m.portal then
+        portalView m
+
+    else
+        desktopView m
+
+
+desktopView m =
     let
         pref =
             m.profile.pref
@@ -1068,6 +1134,8 @@ view m =
     div
         [ A.class
             ("desktop "
+                ++ cosmetics m
+                ++ " "
                 ++ pref.color
                 ++ " "
                 ++ pref.paper
@@ -1087,8 +1155,13 @@ view m =
         , H.on "mousedown" (D.succeed Background)
         , popup Nothing
         ]
-        [ box "brand" [ icon "logo", div [] [ text "Interlingue", em [] [ text "OS" ] ] ]
-        , div [ A.class "shortcuts", inert ] (List.map shortcut (List.filter (\a -> installed m a && List.member (key a) (String.words "files notes calc display lex panel web writer sheet bin")) apps))
+        [ if tmp "inspect" m == "1" then
+            button [ A.class "inspectHint", H.onClick (Run startReview) ] [ labelText m "inspectHint" ]
+
+          else
+            blank
+        , box "brand" [ icon "logo", div [] [ text "Interlingue", em [] [ text "OS" ] ] ]
+        , div [ A.class "shortcuts", inert ] (List.map shortcut (List.filter (\a -> installed m a && List.member (key a) (String.words "files notes calc display lex academy panel web writer sheet bin")) apps))
         , Keyed.node "div" [ inert ] (List.filterMap visible apps)
         , div [ A.class "bar", inert ]
             [ btn m "start" StartMenu [ A.class "start", stop "mousedown" (D.succeed Noop) ] [ icon "logo", text (t m "start") ]
@@ -1113,13 +1186,30 @@ view m =
             ]
         , case m.menu of
             Just Start ->
-                div [ A.class "startmenu", stop "mousedown" (D.succeed Noop) ] [ box "banner" [ icon "logo", text ("Interlingue OS  ·  " ++ opt "avatar" "★" m ++ " " ++ opt "profile" (t m "guest") m) ], box "programs" (List.map shortcut (List.filter (\a -> installed m a && not (List.member (key a) gameKeys)) apps) ++ [ strong [ A.class "gameHeading" ] [ labelText m "games" ] ] ++ List.map shortcut (List.filter (installed m) (List.map Extra gameKeys))), box "base" [ cmd m "about" (Show About), helpButton m ] ]
+                div [ A.class "startmenu", stop "mousedown" (D.succeed Noop) ]
+                    [ box "banner"
+                        [ icon "logo"
+                        , text
+                            ("Interlingue OS  ·  "
+                                ++ (if setting "reward4" m == "1" then
+                                        "♞"
+
+                                    else
+                                        opt "avatar" "★" m
+                                   )
+                                ++ " "
+                                ++ opt "profile" (t m "guest") m
+                            )
+                        ]
+                    , box "programs" (List.map shortcut (List.filter (\a -> installed m a && not (List.member (key a) gameKeys)) apps) ++ [ strong [ A.class "gameHeading" ] [ labelText m "games" ] ] ++ List.map shortcut (List.filter (installed m) (List.map Extra gameKeys)))
+                    , box "base" [ cmd m "about" (Show About), helpButton m ]
+                    ]
 
             Just (Context x y id) ->
                 div ([ A.class "context", stop "mousedown" (D.succeed Noop) ] ++ pos (max 0 (min (m.w - 208) x)) (max 0 (min (m.h - 340) y)))
                     (case id of
                         Nothing ->
-                            [ cmd m "files" (Launch Files), cmd m "notes" (Launch Notes), cmd m "display" (Launch Display), helpButton m, cmd m "about" (Show About) ]
+                            [ cmd m "reviewMode" (Run startReview), cmd m "files" (Launch Files), cmd m "notes" (Launch Notes), cmd m "display" (Launch Display), helpButton m, cmd m "about" (Show About) ]
 
                         Just i ->
                             actions m (F.get i m.profile.files)
@@ -1199,6 +1289,7 @@ frame m w =
             [ icon k
             , span [] [ text title ]
             , control "mini" (Hide a) "−"
+            , control "reviewMode" (Run startReview) "Aa"
             , control
                 (if w.full then
                     "restore"
@@ -1428,36 +1519,228 @@ labelView m k nodes =
     label [ A.title (hint m k) ] (span [] [ text (t m k) ] :: nodes)
 
 
+validProfile candidate =
+    let
+        fs =
+            candidate.files
+
+        ids =
+            Set.fromList (List.map .id fs)
+
+        parents =
+            Dict.fromList (List.filter (\f -> f.body == Nothing) fs |> List.map (\f -> ( f.id, f.parent )))
+
+        rooted depth id =
+            if id == 0 then
+                True
+
+            else if depth > 256 then
+                False
+
+            else
+                Dict.get id parents |> Maybe.map (rooted (depth + 1)) |> Maybe.withDefault False
+    in
+    Set.size ids == List.length fs && List.all (\f -> f.id > 0 && F.valid f.name && rooted 0 f.parent) fs && List.member candidate.pref.color [ "blue", "green", "purple" ] && List.member candidate.pref.paper [ "sea", "hills", "sunset" ] && candidate.pref.light >= 1 && candidate.pref.light <= 200
+
+
+aid m =
+    if m.portal || m.profile.help then
+        "aid1"
+
+    else
+        opt "aid" "aid2" m
+
+
+assistance k m =
+    let
+        p =
+            m.profile
+    in
+    saveData [ ( "aid", k ) ] { m | profile = { p | help = k == "aid1" } } |> put [ ( "reveal", "" ), ( "frHelp", "" ), ( "quiz", "" ) ]
+
+
+startReview m =
+    put [ ( "inspect", flag (tmp "inspect" m /= "1") ) ] { m | menu = Nothing }
+
+
+review k m =
+    let
+        id =
+            List.filter (\e -> Lexicon.key e == k || e.ie == k) m.terms |> List.head |> Maybe.map .id |> Maybe.withDefault ""
+
+        clean =
+            put [ ( "inspect", "" ), ( "domain", "" ), ( "filter", "" ), ( "reveal", id ) ] m
+    in
+    if id == "" then
+        launch Lex (change (Query "") clean)
+
+    else
+        launch Lex { clean | query = "", term = id, proposal = get id m.profile.proposals }
+
+
+resultsFor q m =
+    let
+        filter =
+            tmp "filter" m
+
+        domain =
+            tmp "domain" m
+
+        results =
+            List.filter (\e -> (domain == "" || domain == e.domain) && Learn.matches m.day m.profile.data filter e && (q == "" || Lexicon.matches q e)) m.terms
+    in
+    if filter == "recent" then
+        List.filterMap (\id -> List.filter (\e -> e.id == id) results |> List.head) (String.words (setting "recent" m))
+
+    else
+        results
+
+
+correctionField k m =
+    let
+        keyName =
+            k ++ m.term
+
+        context =
+            if k == "usage" then
+                List.filter (\e -> e.id == m.term) m.terms |> List.head |> Maybe.map .context |> Maybe.withDefault ""
+
+            else
+                ""
+    in
+    Dict.get keyName m.tmp |> Maybe.withDefault (opt keyName context m)
+
+
+correction m e =
+    let
+        val k =
+            correctionField k m
+
+        part k =
+            labelView m k [ field (t m k) (val k) (\v -> put [ ( k ++ e.id, v ) ]) ]
+
+        data =
+            E.object (List.map (Tuple.mapSecond E.string) [ ( "concept", e.id ), ( "version", e.version ), ( "current", e.ie ), ( "proposal", String.trim m.proposal ), ( "reason", val "reason" ), ( "source", val "sourceRef" ), ( "context", val "usage" ) ])
+
+        absent =
+            String.trim m.proposal == ""
+    in
+    box "correction"
+        [ labelView m "proposal" [ textarea [ A.value m.proposal, H.onInput Propose ] [] ]
+        , box "buttons" [ small [] [ labelText m "local" ], btn m "file.save" Submit [ A.disabled absent ] [ labelText m "file.save" ] ]
+        , div []
+            [ button [ H.onClick (Run (put [ ( "extended", flag (tmpDef "extended" (flag m.portal) m /= "1") ) ])) ] [ labelText m "moreInfo", text " · GitHub" ]
+            , if tmpDef "extended" (flag m.portal) m /= "1" then
+                blank
+
+              else
+                div [] [ p [] [ text (t m "currentTerm" ++ " · " ++ e.ie ++ " · " ++ e.id ++ " · " ++ e.version) ], part "reason", part "sourceRef", part "usage", small [] [ labelText m "privacyHint" ], line [ btn m "edit.copy" (Transfer "copy" data) [ A.disabled absent ] [ labelText m "edit.copy" ], button [ H.onClick (Transfer "github" data), A.disabled (absent || String.trim (val "reason") == "" || String.trim (val "usage") == "") ] [ text "GitHub ↗" ] ] ]
+            ]
+        ]
+
+
+stats m =
+    line (List.map (\k -> span [] [ text (t m k ++ " · " ++ num (List.length (List.filter (Learn.matches m.day m.profile.data k) m.terms))) ]) [ "seenTerms", "due", "mastered", "fav" ])
+
+
 dictionary m =
     let
         results =
-            List.filter (Lexicon.matches m.query) m.terms |> List.sortBy (.ie >> String.toLower)
+            resultsFor m.query m
+
+        tr =
+            t m
 
         item e =
-            button [ A.classList [ ( "chosen", m.term == e.id ) ], H.onClick (Choose e.id) ] [ text e.ie ]
+            button [ A.classList [ ( "chosen", m.term == e.id ) ], H.onClick (Choose e.id) ] [ text e.ie, small [ A.attribute "aria-hidden" "true" ] [ text (tr ("domain." ++ e.domain)) ] ]
+
+        selector k options =
+            select
+                [ A.attribute "aria-label"
+                    (tr
+                        (if k == "domain" then
+                            "domain"
+
+                         else
+                            "allTerms"
+                        )
+                    )
+                , H.onInput (\v -> Run (put [ ( k, v ) ] >> change (Query m.query)))
+                ]
+                (List.map (\( v, l ) -> option [ A.value v, A.selected (tmp k m == v) ] [ text (tr l) ]) options)
+
+        domains =
+            List.map .domain m.terms |> Set.fromList |> Set.toList |> List.map (\d -> ( d, "domain." ++ d ))
+
+        proof s =
+            li [] [ a [ A.target "_blank", A.rel "noreferrer", A.href s.url ] [ text s.label ] ]
 
         detail e =
-            box "definition"
-                [ h2 [] [ text e.ie ]
-                , if e.status == "validated" then
+            let
+                fav =
+                    "fav." ++ e.id
+
+                show =
+                    aid m == "aid1" || (aid m == "aid2" && tmp "reveal" m == e.id)
+            in
+            div [ A.class "definition", A.id e.id ]
+                [ line
+                    [ h2 [] [ text e.ie ]
+                    , span [ A.class "badge", A.title e.status ] [ labelText m "provisional" ]
+                    , if m.portal then
+                        blank
+
+                      else
+                        pickButton "★" (setting fav m == "1") (Run (saveData [ ( fav, flag (setting fav m /= "1") ) ]))
+                    ]
+                , small [] [ text (e.id ++ " · " ++ tr ("domain." ++ e.domain) ++ " · " ++ e.version) ]
+                , if show then
+                    div [] [ p [] [ text (tr "fr" ++ " · "), span [ A.lang "fr" ] [ text e.fr ] ], p [] [ text (tr "en" ++ " · "), span [ A.lang "en" ] [ text e.en ] ], p [] [ text e.definition ], p [] [ text e.context ] ]
+
+                  else if aid m == "aid2" then
+                    act m "revealHelp" (put [ ( "reveal", e.id ) ])
+
+                  else
+                    blank
+                , if e.variants == "" then
                     blank
 
                   else
-                    span [ A.class "badge" ] [ text (t m "provisional") ]
-                , p [] [ text (t m "fr" ++ " · "), span [ A.lang "fr" ] [ text e.fr ] ]
-                , p [] [ text (t m "en" ++ " · "), span [ A.lang "en" ] [ text e.en ] ]
-                , case Dict.get ("notion." ++ Lexicon.key e) m.ui of
-                    Nothing ->
-                        blank
+                    p [] [ text (tr "variants" ++ " · " ++ e.variants) ]
+                , if show && e.context == get ("notion." ++ Lexicon.key e) m.ui then
+                    blank
 
-                    Just explanation ->
-                        p [] [ text explanation ]
-                , labelView m "proposal" [ textarea [ A.value m.proposal, H.onInput Propose ] [] ]
-                , box "buttons" [ small [] [ text (t m "local") ], btn m "file.save" Submit [ A.disabled (String.trim m.proposal == "") ] [ text (t m "file.save") ] ]
+                  else
+                    p [] [ text (get ("notion." ++ Lexicon.key e) m.ui) ]
+                , if show then
+                    details [] [ summary [] [ text (tr "evidence" ++ " · " ++ num (List.length e.proof)) ], ul [] (List.map proof e.proof) ]
+
+                  else
+                    blank
+                , if aid m == "aid3" then
+                    blank
+
+                  else
+                    correction m e
                 ]
     in
-    box "layout"
-        [ box "address" [ strong [] [ text (t m "browser.search") ], input [ A.type_ "search", A.placeholder (t m "search"), A.value m.query, H.onInput Query ] [], text (String.fromInt (List.length results)) ]
+    box "layout lexLayout"
+        [ box "address"
+            [ strong [] [ labelText m "browser.search" ]
+            , input [ A.type_ "search", A.attribute "aria-label" (tr "browser.search"), A.placeholder (tr "search"), A.value m.query, H.onInput Query ] []
+            , selector "domain" (( "", "domain" ) :: domains)
+            , if m.portal then
+                blank
+
+              else
+                selector "filter" (( "", "allTerms" ) :: List.map (\k -> ( k, k )) [ "recent", "fav", "seenTerms", "due", "mastered" ])
+            , text (num (List.length results))
+            ]
+        , if m.portal then
+            blank
+
+          else
+            box "lexStats" [ stats m, a [ A.href "dictionary.html", A.target "_blank" ] [ labelText m "portalLink" ] ]
         , box "split"
             [ box "terms" (List.map item results)
             , case List.filter (\e -> e.id == m.term) results |> List.head of
@@ -1465,8 +1748,249 @@ dictionary m =
                     detail e
 
                 Nothing ->
-                    p [] [ text (t m "none") ]
+                    p [] [ labelText m "none" ]
             ]
+        ]
+
+
+portalView m =
+    main_ [ A.class "publicLex blue" ]
+        [ header [] [ icon "logo", strong [] [ text "Interlingue OS · ", labelText m "portalLink" ], a [ A.href "index.html" ] [ labelText m "returnDesk" ] ]
+        , dictionary m
+        , footer [] (a [ A.href "lexicon-license.txt" ] [ text "CC BY-SA 4.0" ] :: List.map (\ext -> a [ A.download ("interlingue." ++ ext), A.href ("interlingue." ++ ext) ] [ text (String.toUpper ext) ]) [ "json", "csv", "tbx", "po" ])
+        , if m.toast == "" then
+            blank
+
+          else
+            button [ A.class "toast", H.onClick Dismiss ] [ labelText m m.toast ]
+        ]
+
+
+cosmetics m =
+    String.join " " (List.filter (\k -> setting k m == "1") (List.map (\i -> "reward" ++ num i) (List.range 1 6)))
+
+
+academy m =
+    let
+        tab =
+            tmpDef "academy" "missions" m
+
+        tr =
+            t m
+
+        d =
+            m.profile.data
+
+        xp =
+            Learn.xp d
+
+        level =
+            1 + xp // 100
+
+        completedCount =
+            List.length (List.filter (Learn.complete d) Learn.missions)
+
+        nav k =
+            pickButton (tr k) (tab == k) (Run (put [ ( "academy", k ) ]))
+
+        metric k v =
+            strong [] [ text (tr k ++ " " ++ v) ]
+
+        badge k ok =
+            span [ A.classList [ ( "stamp", True ), ( "earned", ok ) ] ]
+                [ text
+                    ((if ok then
+                        "✓ "
+
+                      else
+                        "○ "
+                     )
+                        ++ tr k
+                    )
+                ]
+
+        mission ms =
+            let
+                done =
+                    Learn.complete d ms
+
+                openApp k =
+                    cmd m
+                        k
+                        (Launch
+                            (if k == "display" then
+                                Display
+
+                             else if k == "files" then
+                                Files
+
+                             else
+                                Extra k
+                            )
+                        )
+            in
+            box "card mission"
+                [ h3 []
+                    [ text
+                        ((if done then
+                            "✓ "
+
+                          else
+                            ""
+                         )
+                            ++ num (1 + int ms.id)
+                            ++ " · "
+                            ++ tr ("m" ++ ms.id)
+                        )
+                    ]
+                , p [] [ labelText m ("ie" ++ ms.id) ]
+                , if aid m == "aid3" then
+                    blank
+
+                  else
+                    details [ A.property "open" (E.bool (aid m == "aid1")) ] [ summary [] [ text "FR" ], p [ A.lang "fr" ] [ labelText m ("fr" ++ ms.id) ] ]
+                , line (List.map (\k -> badge ("step." ++ k) (Learn.done d k)) ms.steps)
+                , line (List.map openApp ms.apps)
+                ]
+
+        reward i =
+            let
+                k =
+                    "reward" ++ num i
+
+                active =
+                    setting k m == "1"
+
+                cost =
+                    i * 50
+            in
+            button [ A.classList [ ( "chosen", active ) ], A.disabled (xp < cost), H.onClick (Run (saveData [ ( k, flag (not active) ) ])) ]
+                [ text
+                    ((if active then
+                        "✓ "
+
+                      else
+                        ""
+                     )
+                        ++ tr k
+                        ++ " · "
+                        ++ num cost
+                        ++ " XP"
+                    )
+                ]
+
+        progressView =
+            pageBody
+                [ card [ h3 [] [ labelText m "stats" ], stats m, p [] [ labelText m "dueHint" ], line [ cmd m "lex" (Launch Lex), act m "reviewMode" startReview ] ]
+                , card [ h3 [] [ labelText m "achievements" ], line [ badge "firstTerm" (setting "recent" m /= ""), badge "firstMission" (completedCount > 0), badge "firstMaster" (List.any (\e -> Learn.mastered d e.id) m.terms), badge "allMissions" (completedCount == 10) ], h3 [] [ labelText m "prizes" ], line (List.map reward (List.range 1 6)) ]
+                , card [ h3 [] [ labelText m "profile" ], line [ cmd m "exportProfile" (Transfer "export" (encode m.profile)), cmd m "importProfile" (Transfer "import" E.null) ] ]
+                ]
+    in
+    box "suite studyHub"
+        [ box "scoreLine" [ metric "level" (num level), Html.progress [ A.max "100", A.value (num (modBy 100 xp)), A.attribute "aria-label" (tr "level") ] [], strong [] [ text (num xp ++ " XP") ], metric "missions" (num completedCount ++ "/10") ]
+        , bar (List.map nav [ "missions", "exercise", "progress" ] ++ [ choiceOf m "aid" (List.map (\k -> ( k, tr k )) [ "aid1", "aid2", "aid3" ]) (aid m) assistance ])
+        , case tab of
+            "progress" ->
+                progressView
+
+            "exercise" ->
+                quizView m
+
+            _ ->
+                box "missionGrid" (List.map mission Learn.missions)
+        ]
+
+
+quizView m =
+    let
+        modes =
+            if aid m == "aid3" then
+                [ "functionQuiz", "interfaceQuiz", "word" ]
+
+            else
+                Learn.kinds
+
+        quizKind =
+            if List.member (tmp "quizKind" m) modes then
+                tmp "quizKind" m
+
+            else
+                at 0 modes
+
+        lang =
+            tmpDef "lang" "fr" m
+
+        start k r =
+            put [ ( "quizKind", k ), ( "quiz", Learn.pick r.day r.profile.data k r.ui r.terms ), ( "answer", "" ), ( "attempt", "" ) ] r
+
+        mode k =
+            pickButton (t m k) (quizKind == k) (Run (start k))
+
+        question e =
+            let
+                q =
+                    Learn.question quizKind lang m.ui m.terms e
+
+                answered =
+                    tmp "answer" m /= ""
+
+                correct s =
+                    String.toLower (String.trim s) == String.toLower q.solution
+
+                respond s r =
+                    if tmp "answer" r /= "" || String.trim s == "" then
+                        r
+
+                    else
+                        learn (Learn.answer r.day e.id (correct s)) r |> saveData [ ( "previousQuiz", e.id ) ] |> put [ ( "answer", s ) ]
+
+                choice s =
+                    button [ H.onClick (Run (respond s)) ] [ text s ]
+            in
+            box "quiz"
+                [ small [] [ labelText m ("domain." ++ e.domain) ]
+                , h2 [] [ text q.prompt ]
+                , if answered then
+                    div [ A.attribute "role" "status" ]
+                        [ p []
+                            [ text
+                                ((if correct (tmp "answer" m) then
+                                    t m "rightAnswer"
+
+                                  else
+                                    t m "wrongAnswer"
+                                 )
+                                    ++ " · "
+                                    ++ q.solution
+                                )
+                            ]
+                        , act m "nextQuiz" (start quizKind)
+                        ]
+
+                  else if quizKind == "word" then
+                    Html.form [ H.onSubmit (Run (respond (tmp "attempt" m))) ] [ field (t m "word") (tmp "attempt" m) (\v -> put [ ( "attempt", v ) ]), button [ A.type_ "submit" ] [ labelText m "ok" ] ]
+
+                  else
+                    line (List.map choice q.options)
+                ]
+    in
+    pageBody
+        [ line (List.map mode modes)
+        , if List.member quizKind [ "forwardQuiz", "backQuiz" ] then
+            choiceOf m "language" [ ( "fr", t m "fr" ), ( "en", t m "en" ) ] lang (\l -> put [ ( "lang", l ) ] >> start quizKind)
+
+          else
+            blank
+        , card
+            [ case List.filter (\e -> e.id == tmp "quiz" m) m.terms |> List.head of
+                Nothing ->
+                    act m "practice" (start quizKind)
+
+                Just e ->
+                    question e
+            ]
+        , stats m
+        , p [] [ labelText m "dueHint" ]
         ]
 
 
@@ -1566,12 +2090,67 @@ type Event
 
 
 record e m =
-    { m | events = List.take 40 (e :: m.events) }
+    let
+        apply =
+            case e of
+                Discovered id ->
+                    Learn.discover id
+
+                PieceViewed name ->
+                    if name == "rook" then
+                        Learn.step "piece"
+
+                    else
+                        identity
+
+                CardViewed i ->
+                    if Study.rank i == "ace" then
+                        Learn.step "card"
+
+                    else
+                        identity
+
+                MineWin k _ ->
+                    Learn.award ("win." ++ k) 25
+
+                MineRecord k _ ->
+                    Learn.award ("record." ++ k) 20
+
+                SnakeRecord _ ->
+                    Learn.award "record.snake" 20
+
+                Calculated ->
+                    Learn.step "total"
+
+                _ ->
+                    identity
+    in
+    learn apply { m | events = List.take 40 (e :: m.events) }
+
+
+learn fn m =
+    let
+        p =
+            m.profile
+    in
+    { m | profile = { p | data = fn p.data } }
+
+
+step k =
+    learn (Learn.step k)
+
+
+whenStep yes k =
+    if yes then
+        step k
+
+    else
+        identity
 
 
 tiles =
     Dict.fromList
-        [ ( "chess", ( "♞", "#774829" ) ), ( "freecell", ( "♥", "#108455" ) ), ( "mines", ( "✹", "#45506a" ) ), ( "snake", ( "↝", "#225a44" ) ), ( "panel", ( "⚙", "#2875b3" ) ), ( "web", ( "◎", "#068dbe" ) ), ( "writer", ( "W", "#1251ad" ) ), ( "sheet", ( "Σ", "#0b873f" ) ), ( "mail", ( "✉", "#be7112" ) ), ( "forum", ( "¶", "#8343b3" ) ), ( "chat", ( "…", "#159980" ) ), ( "calendar", ( "31", "#ca3828" ) ), ( "media", ( "▶", "#6c48b8" ) ), ( "paint", ( "✎", "#bd3681" ) ), ( "reader", ( "R", "#bb3434" ) ), ( "terminal", ( ">_", "#132331" ) ), ( "bin", ( "♲", "#488994" ) ) ]
+        [ ( "academy", ( "✦", "#137369" ) ), ( "chess", ( "♞", "#774829" ) ), ( "freecell", ( "♥", "#108455" ) ), ( "mines", ( "✹", "#45506a" ) ), ( "snake", ( "↝", "#225a44" ) ), ( "panel", ( "⚙", "#2875b3" ) ), ( "web", ( "◎", "#068dbe" ) ), ( "writer", ( "W", "#1251ad" ) ), ( "sheet", ( "Σ", "#0b873f" ) ), ( "mail", ( "✉", "#be7112" ) ), ( "forum", ( "¶", "#8343b3" ) ), ( "chat", ( "…", "#159980" ) ), ( "calendar", ( "31", "#ca3828" ) ), ( "media", ( "▶", "#6c48b8" ) ), ( "paint", ( "✎", "#bd3681" ) ), ( "reader", ( "R", "#bb3434" ) ), ( "terminal", ( ">_", "#132331" ) ), ( "bin", ( "♲", "#488994" ) ) ]
 
 
 tmp k m =
@@ -1603,7 +2182,15 @@ saveData pairs m =
 
 
 config pairs m =
-    saveData pairs m |> record Configured
+    let
+        changed keys =
+            List.any (\( k, v ) -> List.member k (String.words keys) && setting k m /= v) pairs
+    in
+    saveData pairs m
+        |> record Configured
+        |> whenStep (changed "layoutKey repeatKey") "keys"
+        |> whenStep (changed "speed double swap cursor size") "mouse"
+        |> whenStep (changed "volume mute tones") "sound"
 
 
 installed m a =
@@ -1690,6 +2277,23 @@ recycle f original m =
             m
             [ "writer", "sheet", "paint" ]
         )
+        |> (if f.body /= Nothing then
+                saveData [ ( "trashed", num (List.length (unpackList (setting "bin" m)) + 1) ) ] >> step "trash"
+
+            else
+                identity
+           )
+
+
+adjustTrash removed target =
+    if target == 0 || target == removed then
+        ""
+
+    else if target > removed then
+        num (target - 1)
+
+    else
+        num target
 
 
 binView m =
@@ -1719,7 +2323,7 @@ binView m =
                                 F.unique dest f.name fs 2
 
                         restore r =
-                            launch Files (setFiles (F.clone (f :: rest) dest f name fs) { r | folder = dest, selected = F.next fs }) |> saveData [ ( "bin", packList (without i entries) ) ]
+                            launch Files (setFiles (F.clone (f :: rest) dest f name fs) { r | folder = dest, selected = F.next fs }) |> saveData [ ( "bin", packList (without i entries) ), ( "trashed", adjustTrash (List.length entries - i) (int (setting "trashed" r)) ) ] |> whenStep (List.length entries - i == int (setting "trashed" r) && Learn.done r.profile.data "bin") "restore"
                     in
                     card [ line [ strong [] [ text f.name ], text (path m dest), act m "file.restore" restore ] ]
 
@@ -1731,7 +2335,7 @@ binView m =
             [ labelText m "empty" ]
 
          else
-            cmd m "emptyBin" (Show (Ask "emptyTrash" (Run (saveData [ ( "bin", "" ) ])))) :: List.indexedMap item entries
+            cmd m "emptyBin" (Show (Ask "emptyTrash" (Run (saveData [ ( "bin", "" ), ( "trashed", "" ) ])))) :: List.indexedMap item entries
         )
 
 
@@ -1915,6 +2519,7 @@ writeDoc k f m =
                 identity
            )
         |> record Saved
+        |> whenStep (k == "writer" && f.name == "Lettre.ied" && String.trim (get "body" (docFields k m)) /= "" && unpackList (get "marks" (docFields k m)) /= []) "letter"
         |> notify "saved"
 
 
@@ -2004,6 +2609,9 @@ extraView k m =
 
     else
         case k of
+            "academy" ->
+                academy m
+
             "bin" ->
                 binView m
 
@@ -2586,7 +3194,7 @@ navigate action value m =
             set [ ( "url", url ), ( "back", packList prev ), ( "forward", packList nxt ) ] tab
 
         r =
-            switchTab i (replaceAt i (pack updated) (tabs m)) m
+            switchTab i (replaceAt i (pack updated) (tabs m)) m |> whenStep (url == "library" && setting "network" m /= "offline") "visit"
     in
     if url == "" then
         m
@@ -2637,7 +3245,7 @@ download m =
         ids =
             num r.selected :: unpackList (setting "downloads" r)
     in
-    saveData [ ( "downloads", packList ids ) ] r |> record Downloaded |> put [ ( "webPane", "downloads" ) ]
+    saveData [ ( "downloads", packList ids ) ] r |> record Downloaded |> step "download" |> put [ ( "webPane", "downloads" ) ]
 
 
 webView m =
@@ -2708,7 +3316,7 @@ webView m =
                 ]
 
         openTab b =
-            switchTab (List.length xs) (xs ++ [ newTab (opt "home" "portal" m) b ])
+            switchTab (List.length xs) (xs ++ [ newTab (opt "home" "portal" m) b ]) >> step "tab"
 
         nav k glyph msg enabled =
             btn m k msg [ A.type_ "button", A.disabled (not enabled) ] [ text glyph ]
@@ -2720,17 +3328,18 @@ webView m =
             List.member url bookmarks
 
         mark =
-            saveData
-                [ ( "marks"
-                  , packList
-                        (if marked then
-                            List.filter ((/=) url) bookmarks
+            whenStep (not marked) "mark"
+                >> saveData
+                    [ ( "marks"
+                      , packList
+                            (if marked then
+                                List.filter ((/=) url) bookmarks
 
-                         else
-                            url :: bookmarks
-                        )
-                  )
-                ]
+                             else
+                                url :: bookmarks
+                            )
+                      )
+                    ]
 
         menu k =
             pickButton (t m k)
@@ -2806,7 +3415,21 @@ webView m =
                                 [ h2 [] [ labelText m "shops" ], line [ icon "notes", text "2 €", act m "purchase" (put [ ( "cart", num (1 + int (tmp "cart" m)) ) ]) ], card [ text (t m "cart" ++ " · " ++ num (int (tmp "cart" m) * 2) ++ " €"), act m "clear" (put [ ( "cart", "0" ) ]) ] ]
 
                             "lex" ->
-                                [ entry m "browser.search", cmd m "lex" (Run (change (Query (tmp "browser.search" m)) >> launch Lex)) ] ++ List.map (\e -> card [ strong [] [ text e.ie ], text (" · " ++ e.fr ++ " / " ++ e.en ++ " · " ++ t m "provisional") ]) (List.take 12 (List.filter (Lexicon.matches (tmp "browser.search" m)) m.terms))
+                                [ entry m "browser.search", cmd m "lex" (Run (change (Query (tmp "browser.search" m)) >> launch Lex)) ]
+                                    ++ List.map
+                                        (\e ->
+                                            card
+                                                [ strong [] [ text e.ie ]
+                                                , text
+                                                    (if aid m == "aid1" then
+                                                        " · " ++ e.fr ++ " / " ++ e.en ++ " · " ++ t m "provisional"
+
+                                                     else
+                                                        ""
+                                                    )
+                                                ]
+                                        )
+                                        (List.take 12 (List.filter (Lexicon.matches (tmp "browser.search" m)) m.terms))
 
                             _ ->
                                 let
@@ -3055,7 +3678,10 @@ sheetView m =
                 result =
                     editDoc "sheet" data r
             in
-            if String.startsWith "=" v && Sheet.evaluate data k /= "#ERR" then
+            if List.member k [ "A1", "A2" ] && String.toFloat v /= Nothing then
+                step "number" result
+
+            else if k == "A3" && List.member (String.toUpper (String.replace " " "" v)) [ "=SUM(A1:A2)", "=SUMMA(A1:A2)", "=AVERAGE(A1:A2)", "=MEDIE(A1:A2)" ] && List.all (\ref -> String.toFloat (get ref data) /= Nothing) [ "A1", "A2" ] && Sheet.evaluate data k /= "#ERR" then
                 record Calculated result
 
             else
@@ -3273,7 +3899,7 @@ mailView m =
                     |> switch boxName
                     |> put [ ( "letter", "0" ) ]
                     |> (if sent then
-                            record Sent >> notify "sent"
+                            record Sent >> whenStep (String.trim (tmp "mail.message" r) /= "" && tmp "attach" r /= "") "postMail" >> notify "sent"
 
                         else
                             notify "savedDraft"
@@ -3550,7 +4176,7 @@ forumView m =
                 notify "bad" r
 
             else
-                savePosts result r |> choose (fallback id parent) |> record Sent |> notify "saved"
+                savePosts result r |> choose (fallback id parent) |> whenStep (editing == "" && parent == "") "topic" |> whenStep (editing == "" && parent /= "" && tmp "quoted" r /= "" && String.startsWith (tmp "quoted" r) body && String.trim (String.dropLeft (String.length (tmp "quoted" r)) body) /= "") "reply" |> put [ ( "quoted", "" ) ] |> record Sent |> notify "saved"
 
         postView v =
             let
@@ -3567,7 +4193,7 @@ forumView m =
                 [ strong [] [ text (author v) ]
                 , p [] [ text body ]
                 , line
-                    ([ act m "quote" (compose "" "" ("> " ++ body ++ "\n\n")) ]
+                    ([ act m "quote" (compose "" "" ("> " ++ body ++ "\n\n") >> put [ ( "quoted", "> " ++ body ) ]) ]
                         ++ (if get "own" v == "1" then
                                 [ act m "edit" (compose id (get "topic" v) body), cmd m "file.delete" (Show (Ask "removal" (Run removePost))) ]
 
@@ -4183,15 +4809,11 @@ notesClipboard op m =
 
 
 discover id m =
-    if Set.member id m.known then
-        m
-
-    else
-        record (Discovered id) { m | known = Set.insert id m.known }
+    record (Discovered id) m
 
 
 lookupGame k m =
-    launch Lex (change (Choose ("desktop." ++ k)) { m | query = t m k })
+    launch Lex (change (Choose ("desktop." ++ k)) (put [ ( "domain", "" ), ( "filter", "" ) ] { m | query = t m k }))
 
 
 mineAction action m =
@@ -4200,7 +4822,7 @@ mineAction action m =
             Mines.update action m.mines
 
         r =
-            { m | mines = g }
+            { m | mines = g } |> whenStep (m.mines.phase == Mines.Ready && g.phase /= Mines.Ready) "play"
 
         bestKey =
             "mines.best." ++ g.level
@@ -4229,7 +4851,7 @@ snakeAction action m =
             Snake.update action m.snake
 
         r =
-            { m | snake = g }
+            { m | snake = g } |> whenStep (g.phase == Snake.Moving && g.body /= m.snake.body) "play"
 
         scored =
             if g.score > m.snake.score || g.phase == Snake.Over && m.snake.phase /= Snake.Over then
@@ -4278,10 +4900,22 @@ gameView k m =
             act m termKey (lookupGame termKey)
 
         lesson symbol title french english description keys =
-            box "lesson" [ span [ A.class "badge" ] [ labelText m "provisional" ], div [ A.class "studySymbol" ] [ text symbol ], h2 [] [ text title ], p [ A.lang "fr" ] [ text ("FR · " ++ french) ], p [ A.lang "en" ] [ text ("EN · " ++ english) ], p [] [ text description ], strong [] [ labelText m "lex" ], line (List.map link keys) ]
+            box "lesson"
+                [ span [ A.class "badge" ] [ labelText m "provisional" ]
+                , div [ A.class "studySymbol" ] [ text symbol ]
+                , h2 [] [ text title ]
+                , if aid m == "aid1" then
+                    div [] [ p [ A.lang "fr" ] [ text ("FR · " ++ french) ], p [ A.lang "en" ] [ text ("EN · " ++ english) ] ]
+
+                  else
+                    blank
+                , p [] [ text description ]
+                , strong [] [ labelText m "lex" ]
+                , line (List.map link keys)
+                ]
 
         pickPiece i =
-            Run (\r -> record (PieceViewed (Study.coord i)) (discover ("desktop." ++ Study.piece i) { r | chess = Study.Chess i }))
+            Run (\r -> record (PieceViewed (Study.piece i)) (discover ("desktop." ++ Study.piece i) { r | chess = Study.Chess i }))
 
         pickCard i =
             Run

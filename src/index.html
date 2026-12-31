@@ -6,15 +6,20 @@
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="suite.css">
 <link rel="stylesheet" href="games.css">
+<link rel="manifest" href="app.webmanifest">
+<link rel="stylesheet" href="learn.css">
+<meta name="theme-color" content="#1656bc">
 <body>
 <div id="app"></div>
 <script src="elm.js"></script>
 <script>
-const key = 'interlingue-os.v1'
+const portal=/*PORTAL*/
+const key = portal?'interlingue-os.portal.v1':'interlingue-os.v1'
+if(portal)document.title='Dictionarium · Interlingue OS'
 let profile = null
 try { profile = JSON.parse(localStorage.getItem(key)) } catch { profile = false }
 const app = Elm.Main.init({node: document.getElementById('app'),
-  flags:{.../*FLAGS*/, profile, seed:1+Math.floor(Math.random()*2147483646), w:innerWidth,h:innerHeight}})
+  flags:{portal,day:Math.floor(Date.now()/86400000),.../*FLAGS*/, profile, seed:1+Math.floor(Math.random()*2147483646), w:innerWidth,h:innerHeight}})
 window.addEventListener('blur',()=>app.ports.blurGame.send(null))
 document.addEventListener('visibilitychange',()=>{if(document.hidden) app.ports.blurGame.send(null)})
 app.ports.store.subscribe(data=>{
@@ -22,5 +27,6 @@ app.ports.store.subscribe(data=>{
   catch { app.ports.failed.send(null) }
 })
 </script>
+<script src="bridge.js"></script>
 <script src="audio.js"></script>
 </body></html>

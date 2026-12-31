@@ -1,8 +1,8 @@
-module Lexicon exposing (Entry, key, matches)
+module Lexicon exposing (Entry, fold, key, matches)
 
 
 type alias Entry =
-    { id : String, ie : String, fr : String, en : String, status : String }
+    { id : String, ie : String, fr : String, en : String, status : String, domain : String, context : String, definition : String, variants : String, version : String, proof : List { url : String, label : String } }
 
 
 key e =
@@ -18,4 +18,4 @@ fold s =
 
 
 matches q e =
-    List.any (fold >> String.contains (fold (String.trim q))) [ e.ie, e.fr, e.en ]
+    List.any (fold >> String.contains (fold (String.trim q))) [ e.ie, e.fr, e.en, e.variants, e.id ]

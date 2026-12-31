@@ -75,6 +75,7 @@ test('Bureau Elm hors connexion',async t=>{
  await tool('Exciser')
  await loc('.tree').getByText('Labor').click()
  await tool('Collar')
+ await p.waitForFunction(()=>JSON.parse(localStorage['interlingue-os.v1']).data['earned.mission.1']==='50')
  await select('Un.txt').dblclick()
  assert.equal(await loc('.notes textarea').inputValue(),'Salute, amico!')
  await loc('.notes textarea').fill('modificat')
