@@ -10,6 +10,7 @@ Après `npm ci` à la racine, installer une fois le Chromium de test avec `npm r
 | `npm run build` | Valide, génère la page et compile Elm en mode optimisé dans `dist/`. |
 | `npm test` | Construit le site puis lance les tests Node et Chromium. |
 | `npm run check` | Vérifie le format puis lance `npm test`. C’est le contrôle de référence sur chaque push et pull request. |
+| `node scripts/research.mjs --check` | Vérifie localement les empreintes, clés et formes après [préparation du cache](SOURCES.md). Les sources sans empreinte demandent une vérification manuelle. |
 
 Les tests de données altèrent des copies en mémoire pour éprouver les refus de validation. Le test Chromium ouvre la page locale hors connexion, compare les libellés affichés au JSON, change de concept au clavier et contrôle les traductions.
 

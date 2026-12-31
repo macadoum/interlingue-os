@@ -4,7 +4,9 @@
     "domain": "file",
     "definition": "Charger un fichier existant dans une application.",
     "preferred": "Aperter",
-    "variants": [],
+    "variants": [
+      "Aperir"
+    ],
     "partOfSpeech": "verb",
     "equivalents": {
       "fr": [
@@ -16,18 +18,55 @@
     },
     "context": "Menu Fichier, avant la sélection du document.",
     "examples": [],
-    "attestations": [],
-    "rationale": "Libellé provisoire pour le test de chargement, sans évaluation linguistique.",
-    "origin": "modern_proposal",
+    "attestations": [
+      {
+        "sourceId": "nautilus",
+        "locator": "msgid \"Open\"",
+        "form": "Aperter",
+        "sense": "[exact] Commande de la vue des fichiers."
+      },
+      {
+        "sourceId": "xed",
+        "locator": "msgid \"_Open\"",
+        "form": "Aperter",
+        "sense": "[exact] Menu de l’éditeur."
+      },
+      {
+        "sourceId": "kiwix",
+        "locator": "open-file",
+        "form": "Aperter",
+        "sense": "[exact] Ouverture explicite d’un fichier."
+      },
+      {
+        "sourceId": "occ-en",
+        "locator": "L8432 · open",
+        "form": "aperter",
+        "sense": "[général] Acception verbale générale."
+      },
+      {
+        "sourceId": "koodo",
+        "locator": "Open console",
+        "form": "Aperir",
+        "sense": "[incertain] Ouverture de console, objet différent."
+      }
+    ],
+    "rationale": "Aperter réunit traduction générale et action sur un document. Aperir apparaît dans un lecteur aux chaînes hybrides. Vérifier cette variante avant de la reprendre.",
+    "origin": "attested",
     "status": "pending",
     "revisions": [
       {
         "date": "2026-12-30",
         "note": "Création de la fiche de démonstration."
+      },
+      {
+        "date": "2026-12-31",
+        "note": "Étude pilote. Libellé de démonstration conservé, preuves externes ajoutées."
       }
     ],
     "related": [
-      "file.save"
+      "file.close",
+      "file.save",
+      "file.file"
     ],
     "discouraged": [],
     "demo": true
@@ -37,7 +76,9 @@
     "domain": "file",
     "definition": "Écrire les modifications du document dans son fichier courant.",
     "preferred": "Gardar",
-    "variants": [],
+    "variants": [
+      "Salvar"
+    ],
     "partOfSpeech": "verb",
     "equivalents": {
       "fr": [
@@ -49,20 +90,3134 @@
     },
     "context": "Menu Fichier, sans changement de nom ni de destination.",
     "examples": [],
-    "attestations": [],
-    "rationale": "Libellé provisoire pour le test de chargement, sans évaluation linguistique.",
-    "origin": "modern_proposal",
+    "attestations": [
+      {
+        "sourceId": "xed",
+        "locator": "msgid \"_Save\"",
+        "form": "Gardar",
+        "sense": "[exact] Écriture du document."
+      },
+      {
+        "sourceId": "gtk",
+        "locator": "msgid \"_Save\"",
+        "form": "Gardar",
+        "sense": "[exact] Sélecteur de fichier."
+      },
+      {
+        "sourceId": "settings",
+        "locator": "msgid \"_Save\"",
+        "form": "Salvar",
+        "sense": "[voisin] Profil colorimétrique, autre objet."
+      },
+      {
+        "sourceId": "occ-en",
+        "locator": "L10765 · save",
+        "form": "gardar",
+        "sense": "[général] Protéger, distinct du sauvetage."
+      },
+      {
+        "sourceId": "mw",
+        "locator": "savechanges",
+        "form": "Publicar",
+        "sense": "[voisin] Publication de modifications."
+      }
+    ],
+    "rationale": "Gardar est cohérent chez Xed et GTK. Le dictionnaire seul suggérerait plusieurs sens. Salvar pour un profil reste à comparer. Publicar rendrait les changements visibles à autrui.",
+    "origin": "attested",
     "status": "pending",
     "revisions": [
       {
         "date": "2026-12-30",
         "note": "Création de la fiche de démonstration."
+      },
+      {
+        "date": "2026-12-31",
+        "note": "Étude pilote. Libellé de démonstration conservé, preuves externes ajoutées."
       }
     ],
     "related": [
+      "file.save_as",
+      "backup.create",
       "file.open"
     ],
     "discouraged": [],
     "demo": true
+  },
+  {
+    "id": "system.computer",
+    "domain": "system",
+    "definition": "Machine programmable qui traite des données numériques.",
+    "preferred": "Computator",
+    "variants": [],
+    "partOfSpeech": "noun",
+    "equivalents": {
+      "fr": [
+        "Ordinateur"
+      ],
+      "en": [
+        "Computer"
+      ]
+    },
+    "context": "Inventaire du matériel.",
+    "examples": [],
+    "attestations": [
+      {
+        "sourceId": "wiki-computator",
+        "locator": "oldid 139354 · première phrase",
+        "form": "computator",
+        "sense": "[exact] Machine traitant des données."
+      },
+      {
+        "sourceId": "cg214",
+        "locator": "p. 4 · Li machine por traducter · Li sub-programmas · première phrase",
+        "form": "computatores electronic",
+        "sense": "[exact] Machines exécutant des opérations logiques, image contrôlée."
+      },
+      {
+        "sourceId": "cm290",
+        "locator": "#art-3 · lingue del comercie",
+        "form": "computator",
+        "sense": "[exact] Machine évoquée dans les usages de l’anglais."
+      },
+      {
+        "sourceId": "occ-de",
+        "locator": "L1973 · Computer",
+        "form": "computator",
+        "sense": "[exact] Équivalent allemand explicite."
+      },
+      {
+        "sourceId": "nautilus",
+        "locator": "msgid \"Computer\"",
+        "form": "Computator",
+        "sense": "[voisin] Emplacement de navigation."
+      }
+    ],
+    "rationale": "Le pluriel de 1960 et le singulier encyclopédique confirment le sens matériel. Dans un gestionnaire, le même nom peut désigner les volumes accessibles.",
+    "origin": "attested",
+    "status": "pending",
+    "revisions": [
+      {
+        "date": "2026-12-31",
+        "note": "Étude pilote, à soumettre à relecture."
+      }
+    ],
+    "related": [
+      "system.screen",
+      "system.keyboard",
+      "system.mouse"
+    ],
+    "discouraged": [],
+    "demo": false
+  },
+  {
+    "id": "system.desktop",
+    "domain": "system",
+    "definition": "Surface de travail graphique derrière les fenêtres.",
+    "preferred": "Pupitre",
+    "variants": [],
+    "partOfSpeech": "noun",
+    "equivalents": {
+      "fr": [
+        "Bureau informatique"
+      ],
+      "en": [
+        "Desktop"
+      ]
+    },
+    "context": "Action qui dégage le bureau.",
+    "examples": [],
+    "attestations": [
+      {
+        "sourceId": "panel",
+        "locator": "msgid \"Show Desktop\"",
+        "form": "Pupitre",
+        "sense": "[exact] Afficher la surface du bureau."
+      },
+      {
+        "sourceId": "nautilus",
+        "locator": "msgid \"Desktop\"",
+        "form": "Pupitre",
+        "sense": "[voisin] Emplacement du bureau dans la barre latérale."
+      },
+      {
+        "sourceId": "occ-en",
+        "locator": "L3155 · desk",
+        "form": "pupitre",
+        "sense": "[général] Meuble."
+      }
+    ],
+    "rationale": "Le panneau confirme la métaphore de desk. Préciser si l’on vise le répertoire personnel homonyme ou la surface.",
+    "origin": "attested",
+    "status": "pending",
+    "revisions": [
+      {
+        "date": "2026-12-31",
+        "note": "Étude pilote, à soumettre à relecture."
+      }
+    ],
+    "related": [
+      "ui.window",
+      "ui.taskbar"
+    ],
+    "discouraged": [],
+    "demo": false
+  },
+  {
+    "id": "ui.window",
+    "domain": "ui",
+    "definition": "Conteneur graphique autonome que l’on peut fermer.",
+    "preferred": "Fenestre",
+    "variants": [],
+    "partOfSpeech": "noun",
+    "equivalents": {
+      "fr": [
+        "Fenêtre"
+      ],
+      "en": [
+        "Window"
+      ]
+    },
+    "context": "Titre du menu des fenêtres.",
+    "examples": [],
+    "attestations": [
+      {
+        "sourceId": "thunar",
+        "locator": "msgid \"Window\"",
+        "form": "Fenestre",
+        "sense": "[exact] Préférences de la fenêtre."
+      },
+      {
+        "sourceId": "panel",
+        "locator": "msgid \"Close Window\"",
+        "form": "fenestre",
+        "sense": "[exact] Objet fermé par le gestionnaire."
+      },
+      {
+        "sourceId": "occ-de",
+        "locator": "L3953 · Fenster",
+        "form": "fenestre",
+        "sense": "[général] Ouverture architecturale possible."
+      }
+    ],
+    "rationale": "Le même substantif désigne la fenêtre d’application et celle du navigateur. Une carte reste interne à la fenêtre.",
+    "origin": "attested",
+    "status": "pending",
+    "revisions": [
+      {
+        "date": "2026-12-31",
+        "note": "Étude pilote, à soumettre à relecture."
+      }
+    ],
+    "related": [
+      "browser.tab",
+      "file.close"
+    ],
+    "discouraged": [],
+    "demo": false
+  },
+  {
+    "id": "system.screen",
+    "domain": "system",
+    "definition": "Surface d’affichage d’un appareil.",
+    "preferred": "Ecran",
+    "variants": [
+      "Scren"
+    ],
+    "partOfSpeech": "noun",
+    "equivalents": {
+      "fr": [
+        "Écran"
+      ],
+      "en": [
+        "Screen"
+      ]
+    },
+    "context": "Choix de l’écran à calibrer.",
+    "examples": [],
+    "attestations": [
+      {
+        "sourceId": "settings",
+        "locator": "msgid \"Screen\"",
+        "form": "Ecran",
+        "sense": "[exact] Cible du profil colorimétrique."
+      },
+      {
+        "sourceId": "occ-en",
+        "locator": "L10852 · screen",
+        "form": "ecran",
+        "sense": "[général] Écran au sens large."
+      },
+      {
+        "sourceId": "occ-de",
+        "locator": "L9986 · Bildschirm",
+        "form": "scren",
+        "sense": "[général] Écran, technologie non précisée."
+      }
+    ],
+    "rationale": "Les dictionnaires laissent deux pistes. Le panneau de couleur fait pencher vers Ecran, à distinguer d’une simple vue logicielle.",
+    "origin": "attested",
+    "status": "pending",
+    "revisions": [
+      {
+        "date": "2026-12-31",
+        "note": "Étude pilote, à soumettre à relecture."
+      }
+    ],
+    "related": [
+      "system.computer",
+      "ui.window"
+    ],
+    "discouraged": [],
+    "demo": false
+  },
+  {
+    "id": "system.keyboard",
+    "domain": "system",
+    "definition": "Ensemble de touches servant à saisir du texte ou des commandes.",
+    "preferred": "Tastatura",
+    "variants": [
+      "Claviere"
+    ],
+    "partOfSpeech": "noun",
+    "equivalents": {
+      "fr": [
+        "Clavier"
+      ],
+      "en": [
+        "Keyboard"
+      ]
+    },
+    "context": "Panneau des périphériques.",
+    "examples": [],
+    "attestations": [
+      {
+        "sourceId": "settings",
+        "locator": "msgid \"Keyboard\"",
+        "form": "Tastatura",
+        "sense": "[exact] Panneau du clavier."
+      },
+      {
+        "sourceId": "occ-en",
+        "locator": "L6690 · keyboard",
+        "form": "tastatura",
+        "sense": "[général] Type de clavier non précisé."
+      },
+      {
+        "sourceId": "occ-de",
+        "locator": "L1745 · Tastatur",
+        "form": "claviere",
+        "sense": "[général] Variante générale."
+      }
+    ],
+    "rationale": "Les deux formes figurent dans les CSV. Le composant de saisie confirme Tastatura. L’emploi pour un clavier virtuel reste à vérifier.",
+    "origin": "attested",
+    "status": "pending",
+    "revisions": [
+      {
+        "date": "2026-12-31",
+        "note": "Étude pilote, à soumettre à relecture."
+      }
+    ],
+    "related": [
+      "system.mouse",
+      "system.computer"
+    ],
+    "discouraged": [],
+    "demo": false
+  },
+  {
+    "id": "system.mouse",
+    "domain": "system",
+    "definition": "Périphérique que l’on déplace pour piloter le pointeur.",
+    "preferred": "Mus",
+    "variants": [
+      "Computator-mus"
+    ],
+    "partOfSpeech": "noun",
+    "equivalents": {
+      "fr": [
+        "Souris"
+      ],
+      "en": [
+        "Mouse"
+      ]
+    },
+    "context": "Réglage des boutons.",
+    "examples": [],
+    "attestations": [
+      {
+        "sourceId": "settings",
+        "locator": "msgid \"Mouse\"",
+        "form": "Mus",
+        "sense": "[exact] Panneau du périphérique."
+      },
+      {
+        "sourceId": "occ-de",
+        "locator": "L1974 · Maus",
+        "form": "computator-mus",
+        "sense": "[exact] Composé qui précise le domaine."
+      },
+      {
+        "sourceId": "occ-en",
+        "locator": "L7948 · mouse",
+        "form": "mus",
+        "sense": "[général] Animal, base métaphorique."
+      }
+    ],
+    "rationale": "Mus suffit près des autres périphériques. Le composé allemand désambiguïse un texte isolé, sans imposer cette longueur au menu.",
+    "origin": "attested",
+    "status": "pending",
+    "revisions": [
+      {
+        "date": "2026-12-31",
+        "note": "Étude pilote, à soumettre à relecture."
+      }
+    ],
+    "related": [
+      "ui.pointer",
+      "system.keyboard"
+    ],
+    "discouraged": [],
+    "demo": false
+  },
+  {
+    "id": "ui.pointer",
+    "domain": "ui",
+    "definition": "Repère mobile qui indique la cible du dispositif de pointage.",
+    "preferred": "Apuntator",
+    "variants": [],
+    "partOfSpeech": "noun",
+    "equivalents": {
+      "fr": [
+        "Curseur"
+      ],
+      "en": [
+        "Mouse pointer"
+      ]
+    },
+    "context": "Accessibilité, agrandissement du pointeur.",
+    "examples": [],
+    "attestations": [
+      {
+        "sourceId": "settings",
+        "locator": "msgid \"Cursor Size\"",
+        "form": "apuntator",
+        "sense": "[exact] Taille du pointeur."
+      },
+      {
+        "sourceId": "settings",
+        "locator": "msgid \"_Locate Pointer\"",
+        "form": "apuntator",
+        "sense": "[exact] Repérage du pointeur."
+      },
+      {
+        "sourceId": "occ-en",
+        "locator": "L9306 · pointer",
+        "form": "indicator",
+        "sense": "[général] Indication générale, sans périphérique."
+      }
+    ],
+    "rationale": "Deux réglages convergent sur apuntator. L’emploi pour le point d’insertion dans un texte reste hors de cette fiche.",
+    "origin": "attested",
+    "status": "pending",
+    "revisions": [
+      {
+        "date": "2026-12-31",
+        "note": "Étude pilote, à soumettre à relecture."
+      }
+    ],
+    "related": [
+      "system.mouse",
+      "system.screen"
+    ],
+    "discouraged": [],
+    "demo": false
+  },
+  {
+    "id": "ui.icon",
+    "domain": "ui",
+    "definition": "Petit signe graphique représentant un objet ou une commande.",
+    "preferred": "Icone",
+    "variants": [],
+    "partOfSpeech": "noun",
+    "equivalents": {
+      "fr": [
+        "Icône"
+      ],
+      "en": [
+        "Icon"
+      ]
+    },
+    "context": "Choix d’une image pour un raccourci.",
+    "examples": [],
+    "attestations": [
+      {
+        "sourceId": "gtk",
+        "locator": "msgid \"Icon\"",
+        "form": "Icone",
+        "sense": "[exact] Inspection des menus."
+      },
+      {
+        "sourceId": "epiphany",
+        "locator": "msgid \"_Icon\"",
+        "form": "Icone",
+        "sense": "[exact] Propriété graphique."
+      },
+      {
+        "sourceId": "occ-en",
+        "locator": "L5857 · icon",
+        "form": "icone",
+        "sense": "[général] Image, notamment religieuse."
+      }
+    ],
+    "rationale": "Le mot du dictionnaire est spécialisé dans les deux interfaces. Vérifier séparément le sens de pictogramme d’état.",
+    "origin": "attested",
+    "status": "pending",
+    "revisions": [
+      {
+        "date": "2026-12-31",
+        "note": "Étude pilote, à soumettre à relecture."
+      }
+    ],
+    "related": [
+      "ui.menu",
+      "system.desktop"
+    ],
+    "discouraged": [],
+    "demo": false
+  },
+  {
+    "id": "ui.menu",
+    "domain": "ui",
+    "definition": "Liste accessible de commandes ou d’options.",
+    "preferred": "Menú",
+    "variants": [],
+    "partOfSpeech": "noun",
+    "equivalents": {
+      "fr": [
+        "Menu"
+      ],
+      "en": [
+        "Menu"
+      ]
+    },
+    "context": "Nom accessible de la liste de commandes.",
+    "examples": [],
+    "attestations": [
+      {
+        "sourceId": "thunar",
+        "locator": "msgid \"Menu\"",
+        "form": "Menú",
+        "sense": "[exact] Élément du gestionnaire."
+      },
+      {
+        "sourceId": "gtk",
+        "locator": "msgid \"menu\" · msgctxt \"accessibility\"",
+        "form": "menú",
+        "sense": "[exact] Rôle accessible."
+      },
+      {
+        "sourceId": "occ-en",
+        "locator": "L7617 · menu",
+        "form": "menú",
+        "sense": "[général] Liste au sens général."
+      }
+    ],
+    "rationale": "La convergence avec le dictionnaire justifie le maintien de l’accent final. Un bouton ouvrant le menu peut demander un libellé plus précis.",
+    "origin": "attested",
+    "status": "pending",
+    "revisions": [
+      {
+        "date": "2026-12-31",
+        "note": "Étude pilote, à soumettre à relecture."
+      }
+    ],
+    "related": [
+      "ui.icon",
+      "ui.window"
+    ],
+    "discouraged": [],
+    "demo": false
+  },
+  {
+    "id": "ui.taskbar",
+    "domain": "ui",
+    "definition": "Bande permettant de retrouver les applications ou fenêtres actives.",
+    "preferred": "Barre de taches",
+    "variants": [
+      "Barra de taches"
+    ],
+    "partOfSpeech": "noun",
+    "equivalents": {
+      "fr": [
+        "Barre des tâches"
+      ],
+      "en": [
+        "Taskbar"
+      ]
+    },
+    "context": "Afficher ou masquer la barre.",
+    "examples": [],
+    "attestations": [
+      {
+        "sourceId": "icewm",
+        "locator": "msgid \"Hide Taskbar\"",
+        "form": "barre de taches",
+        "sense": "[exact] Masquage de la barre."
+      },
+      {
+        "sourceId": "sticky",
+        "locator": "msgid \"Show in taskbar\"",
+        "form": "barra de taches",
+        "sense": "[exact] Visibilité d’une note dans la barre."
+      },
+      {
+        "sourceId": "occ-en",
+        "locator": "L12189 · task",
+        "form": "tache",
+        "sense": "[général] Travail à faire."
+      },
+      {
+        "sourceId": "occ-en",
+        "locator": "L886 · bar",
+        "form": "barre",
+        "sense": "[général] Objet matériel."
+      }
+    ],
+    "rationale": "IceWM et Sticky divergent sur la voyelle finale. Barre est aussi une base lexicale documentée. Un panel peut contenir davantage que la liste des fenêtres.",
+    "origin": "attested",
+    "status": "pending",
+    "revisions": [
+      {
+        "date": "2026-12-31",
+        "note": "Étude pilote, à soumettre à relecture."
+      }
+    ],
+    "related": [
+      "system.desktop",
+      "ui.window"
+    ],
+    "discouraged": [],
+    "demo": false
+  },
+  {
+    "id": "file.file",
+    "domain": "file",
+    "definition": "Ensemble nommé de données que le système stocke comme une unité.",
+    "preferred": "File",
+    "variants": [
+      "Dossiere"
+    ],
+    "partOfSpeech": "noun",
+    "equivalents": {
+      "fr": [
+        "Fichier"
+      ],
+      "en": [
+        "File"
+      ]
+    },
+    "context": "Type d’objet dans les propriétés.",
+    "examples": [],
+    "attestations": [
+      {
+        "sourceId": "thunar",
+        "locator": "msgid \"File\"",
+        "form": "File",
+        "sense": "[exact] Type de fichier."
+      },
+      {
+        "sourceId": "kiwix",
+        "locator": "open-file",
+        "form": "file",
+        "sense": "[exact] Objet à ouvrir."
+      },
+      {
+        "sourceId": "mw",
+        "locator": "uploadbtn",
+        "form": "file",
+        "sense": "[exact] Objet envoyé au serveur."
+      },
+      {
+        "sourceId": "occ-de",
+        "locator": "L3225 · Datei",
+        "form": "dossiere",
+        "sense": "[exact] Entrée allemande au sens de fichier."
+      },
+      {
+        "sourceId": "occ-en",
+        "locator": "L4452 · file",
+        "form": "file",
+        "sense": "[général] Classement papier."
+      }
+    ],
+    "rationale": "File revient en contexte informatique dans plusieurs systèmes. Dossiere traduit Datei, mais sa ressemblance avec dossier en français risque de masquer la distinction avec fólder.",
+    "origin": "attested",
+    "status": "pending",
+    "revisions": [
+      {
+        "date": "2026-12-31",
+        "note": "Étude pilote, à soumettre à relecture."
+      }
+    ],
+    "related": [
+      "file.folder",
+      "file.open"
+    ],
+    "discouraged": [],
+    "demo": false
+  },
+  {
+    "id": "file.folder",
+    "domain": "file",
+    "definition": "Conteneur pouvant réunir des fichiers et des sous-dossiers.",
+    "preferred": "Fólder",
+    "variants": [],
+    "partOfSpeech": "noun",
+    "equivalents": {
+      "fr": [
+        "Dossier"
+      ],
+      "en": [
+        "Folder"
+      ]
+    },
+    "context": "Création d’un répertoire.",
+    "examples": [],
+    "attestations": [
+      {
+        "sourceId": "nautilus",
+        "locator": "msgid \"Folder\"",
+        "form": "Fólder",
+        "sense": "[exact] Type de conteneur."
+      },
+      {
+        "sourceId": "thunar",
+        "locator": "msgid \"New Folder\"",
+        "form": "fólder",
+        "sense": "[exact] Création de répertoire."
+      },
+      {
+        "sourceId": "occ-en",
+        "locator": "L3286 · directory",
+        "form": "adressarium",
+        "sense": "[général] Répertoire d’adresses."
+      }
+    ],
+    "rationale": "L’emprunt accentué est lisible en opposition à File. Adressarium sous directory renvoie à un annuaire et n’établit aucun sens de répertoire informatique.",
+    "origin": "attested",
+    "status": "pending",
+    "revisions": [
+      {
+        "date": "2026-12-31",
+        "note": "Étude pilote, à soumettre à relecture."
+      }
+    ],
+    "related": [
+      "file.file",
+      "file.tree"
+    ],
+    "discouraged": [],
+    "demo": false
+  },
+  {
+    "id": "file.tree",
+    "domain": "file",
+    "definition": "Vue hiérarchique dépliable des dossiers.",
+    "preferred": "Árbor",
+    "variants": [],
+    "partOfSpeech": "noun",
+    "equivalents": {
+      "fr": [
+        "Arborescence"
+      ],
+      "en": [
+        "Folder tree"
+      ]
+    },
+    "context": "Sélection de la vue latérale.",
+    "examples": [],
+    "attestations": [
+      {
+        "sourceId": "thunar",
+        "locator": "msgid \"_Tree\"",
+        "form": "Á_rbor",
+        "sense": "[exact] Vue arborescente, souligné de raccourci interne."
+      },
+      {
+        "sourceId": "occ-en",
+        "locator": "L12620 · tree",
+        "form": "árbor",
+        "sense": "[général] Arbre au sens courant."
+      }
+    ],
+    "rationale": "La métaphore est explicite dans Thunar. Une étiquette isolée pourrait devoir préciser les dossiers. Ne pas généraliser à la structure abstraite sans examen.",
+    "origin": "attested",
+    "status": "pending",
+    "revisions": [
+      {
+        "date": "2026-12-31",
+        "note": "Étude pilote, à soumettre à relecture."
+      }
+    ],
+    "related": [
+      "file.folder"
+    ],
+    "discouraged": [],
+    "demo": false
+  },
+  {
+    "id": "file.close",
+    "domain": "file",
+    "definition": "Retirer le document ou la fenêtre de l’affichage en permettant le traitement des modifications.",
+    "preferred": "Cluder",
+    "variants": [
+      "Clúder"
+    ],
+    "partOfSpeech": "verb",
+    "equivalents": {
+      "fr": [
+        "Fermer"
+      ],
+      "en": [
+        "Close"
+      ]
+    },
+    "context": "Commande de fermeture.",
+    "examples": [],
+    "attestations": [
+      {
+        "sourceId": "xed",
+        "locator": "msgid \"Close\"",
+        "form": "Cluder",
+        "sense": "[exact] Fermeture de l’éditeur."
+      },
+      {
+        "sourceId": "panel",
+        "locator": "msgid \"Close Window\"",
+        "form": "Clúder",
+        "sense": "[exact] Commande de fermeture de fenêtre."
+      },
+      {
+        "sourceId": "occ-en",
+        "locator": "L2082 · close",
+        "form": "cluder",
+        "sense": "[général] Verbe général."
+      }
+    ],
+    "rationale": "Conserver la graphie sans accent commune à Xed et au dictionnaire. Le panneau accentue le verbe. Fermer une fenêtre peut laisser le processus actif.",
+    "origin": "attested",
+    "status": "pending",
+    "revisions": [
+      {
+        "date": "2026-12-31",
+        "note": "Étude pilote, à soumettre à relecture."
+      }
+    ],
+    "related": [
+      "file.open",
+      "ui.window"
+    ],
+    "discouraged": [],
+    "demo": false
+  },
+  {
+    "id": "file.create",
+    "domain": "file",
+    "definition": "Faire exister un nouvel objet à la destination choisie.",
+    "preferred": "Crear",
+    "variants": [],
+    "partOfSpeech": "verb",
+    "equivalents": {
+      "fr": [
+        "Créer"
+      ],
+      "en": [
+        "Create"
+      ]
+    },
+    "context": "Validation du nom d’un nouveau dossier.",
+    "examples": [],
+    "attestations": [
+      {
+        "sourceId": "nautilus",
+        "locator": "msgid \"Create\"",
+        "form": "Crear",
+        "sense": "[exact] Dialogue de nouveau dossier."
+      },
+      {
+        "sourceId": "thunar",
+        "locator": "msgid \"Create New Folder\"",
+        "form": "Crear",
+        "sense": "[exact] Action portant sur un dossier."
+      },
+      {
+        "sourceId": "occ-en",
+        "locator": "L2668 · create",
+        "form": "crear",
+        "sense": "[général] Verbe général."
+      }
+    ],
+    "rationale": "Crear indique l’action finale. Nov qualifie l’objet avant sa création. Le nom creation suit Haas § 80, mais son usage en menu reste à tester.",
+    "origin": "attested",
+    "status": "pending",
+    "revisions": [
+      {
+        "date": "2026-12-31",
+        "note": "Étude pilote, à soumettre à relecture."
+      }
+    ],
+    "related": [
+      "file.folder",
+      "browser.new_tab"
+    ],
+    "discouraged": [],
+    "demo": false
+  },
+  {
+    "id": "file.save_as",
+    "domain": "file",
+    "definition": "Écrire le document sous un nom, format ou emplacement choisi et travailler sur ce résultat.",
+    "preferred": "Gardar quam",
+    "variants": [],
+    "partOfSpeech": "verb",
+    "equivalents": {
+      "fr": [
+        "Enregistrer sous"
+      ],
+      "en": [
+        "Save As"
+      ]
+    },
+    "context": "Menu ouvrant un sélecteur.",
+    "examples": [],
+    "attestations": [
+      {
+        "sourceId": "xed",
+        "locator": "msgid \"Save As…\"",
+        "form": "Gardar quam",
+        "sense": "[exact] Commande de l’éditeur."
+      },
+      {
+        "sourceId": "evolution",
+        "locator": "msgid \"Save as…\"",
+        "form": "Gardar quam",
+        "sense": "[exact] Action du compositeur."
+      }
+    ],
+    "rationale": "Xed et Evolution maintiennent le lien avec Gardar. Les points de suspension appartiennent au menu. Vérifier le comportement du document actif avant de confondre avec une copie.",
+    "origin": "attested",
+    "status": "pending",
+    "revisions": [
+      {
+        "date": "2026-12-31",
+        "note": "Étude pilote, à soumettre à relecture."
+      }
+    ],
+    "related": [
+      "file.save",
+      "backup.create"
+    ],
+    "discouraged": [],
+    "demo": false
+  },
+  {
+    "id": "backup.create",
+    "domain": "backup",
+    "definition": "Constituer une copie de réserve permettant une récupération ultérieure.",
+    "preferred": "Archivar",
+    "variants": [],
+    "partOfSpeech": "verb",
+    "equivalents": {
+      "fr": [
+        "Sauvegarder"
+      ],
+      "en": [
+        "Back Up"
+      ]
+    },
+    "context": "Sauvegarde des données de l’application.",
+    "examples": [],
+    "attestations": [
+      {
+        "sourceId": "sticky",
+        "locator": "msgid \"Back Up\"",
+        "form": "Archivar",
+        "sense": "[exact] Commande associée à Restore Backup."
+      },
+      {
+        "sourceId": "panel",
+        "locator": "msgid \"_Backup and restore\"",
+        "form": "Archivar",
+        "sense": "[exact] Sauvegarde couplée à la restauration."
+      },
+      {
+        "sourceId": "xed",
+        "locator": "msgid \"Could not create a backup file while saving %s\"",
+        "form": "file de reserve",
+        "sense": "[voisin] Nom de la copie secondaire."
+      },
+      {
+        "sourceId": "bottles",
+        "locator": "msgid \"Full Backup…\"",
+        "form": "archive",
+        "sense": "[voisin] Nom de la sauvegarde complète."
+      }
+    ],
+    "rationale": "Archivar est employé pour une sauvegarde récupérable. Confusion possible avec la compression ou le classement. Préciser la destination et la récupération dans l’aide.",
+    "origin": "attested",
+    "status": "pending",
+    "revisions": [
+      {
+        "date": "2026-12-31",
+        "note": "Étude pilote, à soumettre à relecture."
+      }
+    ],
+    "related": [
+      "file.save",
+      "file.restore"
+    ],
+    "discouraged": [],
+    "demo": false
+  },
+  {
+    "id": "edit.copy",
+    "domain": "edit",
+    "definition": "Placer une copie de la sélection dans le presse-papiers sans retirer l’original.",
+    "preferred": "Copiar",
+    "variants": [],
+    "partOfSpeech": "verb",
+    "equivalents": {
+      "fr": [
+        "Copier"
+      ],
+      "en": [
+        "Copy"
+      ]
+    },
+    "context": "Menu Édition.",
+    "examples": [],
+    "attestations": [
+      {
+        "sourceId": "xed",
+        "locator": "msgid \"_Copy\"",
+        "form": "Copiar",
+        "sense": "[exact] Menu de texte."
+      },
+      {
+        "sourceId": "dolphin",
+        "locator": "msgid \"Copy\" · msgctxt \"@action:inmenu\"",
+        "form": "Copiar",
+        "sense": "[exact] Menu de fichiers."
+      },
+      {
+        "sourceId": "occ-en",
+        "locator": "L2515 · copy",
+        "form": "copiar",
+        "sense": "[général] Reproduire."
+      }
+    ],
+    "rationale": "Les menus et le verbe courant concordent. Vérifier si une commande de copie directe exige une destination explicite.",
+    "origin": "attested",
+    "status": "pending",
+    "revisions": [
+      {
+        "date": "2026-12-31",
+        "note": "Étude pilote, à soumettre à relecture."
+      }
+    ],
+    "related": [
+      "edit.cut",
+      "edit.paste"
+    ],
+    "discouraged": [],
+    "demo": false
+  },
+  {
+    "id": "edit.cut",
+    "domain": "edit",
+    "definition": "Préparer le retrait de la sélection pour son insertion ailleurs.",
+    "preferred": "Exciser",
+    "variants": [
+      "Ciser"
+    ],
+    "partOfSpeech": "verb",
+    "equivalents": {
+      "fr": [
+        "Couper"
+      ],
+      "en": [
+        "Cut"
+      ]
+    },
+    "context": "Menu Édition avant collage.",
+    "examples": [],
+    "attestations": [
+      {
+        "sourceId": "xed",
+        "locator": "msgid \"C_ut\"",
+        "form": "Exci_ser",
+        "sense": "[exact] Découpe du texte."
+      },
+      {
+        "sourceId": "dolphin",
+        "locator": "msgid \"Cut\" · msgctxt \"@action:inmenu\"",
+        "form": "Exciser",
+        "sense": "[exact] Découpe de fichiers."
+      },
+      {
+        "sourceId": "thunar",
+        "locator": "msgid \"Cu_t\"",
+        "form": "Ci_ser",
+        "sense": "[exact] Variante avec mnémonique."
+      },
+      {
+        "sourceId": "occ-en",
+        "locator": "L2841 · cut",
+        "form": "ciser",
+        "sense": "[général] Coupe matérielle."
+      }
+    ],
+    "rationale": "Exciser apparaît en édition et dans Dolphin. Ciser est aussi employé. Pour un fichier, expliquer que le déplacement peut être différé jusqu’au collage.",
+    "origin": "attested",
+    "status": "pending",
+    "revisions": [
+      {
+        "date": "2026-12-31",
+        "note": "Étude pilote, à soumettre à relecture."
+      }
+    ],
+    "related": [
+      "edit.copy",
+      "edit.paste",
+      "file.move"
+    ],
+    "discouraged": [],
+    "demo": false
+  },
+  {
+    "id": "edit.paste",
+    "domain": "edit",
+    "definition": "Insérer le contenu du presse-papiers à la cible active.",
+    "preferred": "Collar",
+    "variants": [],
+    "partOfSpeech": "verb",
+    "equivalents": {
+      "fr": [
+        "Coller"
+      ],
+      "en": [
+        "Paste"
+      ]
+    },
+    "context": "Menu Édition après copie ou coupe.",
+    "examples": [],
+    "attestations": [
+      {
+        "sourceId": "dolphin",
+        "locator": "msgid \"Paste\" · msgctxt \"@action:inmenu Edit\"",
+        "form": "Collar",
+        "sense": "[exact] Insertion dans le gestionnaire."
+      },
+      {
+        "sourceId": "xed",
+        "locator": "msgid \"_Paste\"",
+        "form": "Co_llar",
+        "sense": "[exact] Insertion en édition."
+      },
+      {
+        "sourceId": "occ-en",
+        "locator": "L8829 · paste",
+        "form": "colle (-ar)",
+        "sense": "[général] Adhésif et verbe indiqué par suffixe."
+      }
+    ],
+    "rationale": "La même métaphore convient au texte et aux fichiers. Le dictionnaire suggère le verbe par suffixe, sans établir le sens numérique.",
+    "origin": "attested",
+    "status": "pending",
+    "revisions": [
+      {
+        "date": "2026-12-31",
+        "note": "Étude pilote, à soumettre à relecture."
+      }
+    ],
+    "related": [
+      "edit.cut",
+      "edit.copy"
+    ],
+    "discouraged": [],
+    "demo": false
+  },
+  {
+    "id": "file.move",
+    "domain": "file",
+    "definition": "Changer l’emplacement d’un objet en retirant l’original de sa position précédente.",
+    "preferred": "Mover",
+    "variants": [],
+    "partOfSpeech": "verb",
+    "equivalents": {
+      "fr": [
+        "Déplacer"
+      ],
+      "en": [
+        "Move"
+      ]
+    },
+    "context": "Choix de la destination.",
+    "examples": [],
+    "attestations": [
+      {
+        "sourceId": "thunar",
+        "locator": "msgid \"Move\"",
+        "form": "Mover",
+        "sense": "[exact] Action de déplacement."
+      },
+      {
+        "sourceId": "dolphin",
+        "locator": "msgid \"Move to Trash\" · msgctxt \"@action:inmenu\"",
+        "form": "Mover",
+        "sense": "[exact] Déplacement vers la corbeille."
+      },
+      {
+        "sourceId": "occ-en",
+        "locator": "L7953 · move",
+        "form": "mover",
+        "sense": "[général] Mouvement au sens large."
+      }
+    ],
+    "rationale": "Les interfaces retiennent Mover parmi les possibilités générales. Mover al Paper-corb précise une destination particulière, différente de la suppression définitive.",
+    "origin": "attested",
+    "status": "pending",
+    "revisions": [
+      {
+        "date": "2026-12-31",
+        "note": "Étude pilote, à soumettre à relecture."
+      }
+    ],
+    "related": [
+      "file.rename",
+      "edit.cut",
+      "file.delete"
+    ],
+    "discouraged": [],
+    "demo": false
+  },
+  {
+    "id": "file.rename",
+    "domain": "file",
+    "definition": "Changer le nom d’un objet en gardant son identité.",
+    "preferred": "Renominar",
+    "variants": [],
+    "partOfSpeech": "verb",
+    "equivalents": {
+      "fr": [
+        "Renommer"
+      ],
+      "en": [
+        "Rename"
+      ]
+    },
+    "context": "Dialogue de modification du nom.",
+    "examples": [],
+    "attestations": [
+      {
+        "sourceId": "thunar",
+        "locator": "msgid \"_Rename\"",
+        "form": "Renominar",
+        "sense": "[exact] Changement du nom."
+      },
+      {
+        "sourceId": "nautilus",
+        "locator": "msgid \"_Rename\"",
+        "form": "Renominar",
+        "sense": "[exact] Dialogue de renommage groupé."
+      },
+      {
+        "sourceId": "occ-en",
+        "locator": "L8043 · name",
+        "form": "nómine",
+        "sense": "[général] Base nominale seulement."
+      }
+    ],
+    "rationale": "Renominar concorde dans deux gestionnaires. Le préfixe re- est compatible avec la répétition de l’action. Ne pas inférer un changement d’emplacement.",
+    "origin": "attested",
+    "status": "pending",
+    "revisions": [
+      {
+        "date": "2026-12-31",
+        "note": "Étude pilote, à soumettre à relecture."
+      }
+    ],
+    "related": [
+      "file.move",
+      "file.file"
+    ],
+    "discouraged": [],
+    "demo": false
+  },
+  {
+    "id": "file.delete",
+    "domain": "file",
+    "definition": "Éliminer l’objet désigné, avec indication explicite du caractère récupérable ou définitif.",
+    "preferred": "Deleter",
+    "variants": [
+      "Remover"
+    ],
+    "partOfSpeech": "verb",
+    "equivalents": {
+      "fr": [
+        "Supprimer"
+      ],
+      "en": [
+        "Delete"
+      ]
+    },
+    "context": "Suppression de fichier, hors simple retrait d’une liste.",
+    "examples": [],
+    "attestations": [
+      {
+        "sourceId": "thunar",
+        "locator": "msgid \"_Delete\"",
+        "form": "Deleter",
+        "sense": "[exact] Action sur les fichiers."
+      },
+      {
+        "sourceId": "dolphin",
+        "locator": "msgid \"Delete\" · msgctxt \"@action:inmenu\"",
+        "form": "Remover",
+        "sense": "[exact] Action concurrente."
+      },
+      {
+        "sourceId": "occ-en",
+        "locator": "L3043 · delete",
+        "form": "deleter",
+        "sense": "[général] Effacer ou rayer."
+      }
+    ],
+    "rationale": "Deleter distingue la destruction du retrait visuel. Dolphin emploie Remover. Aucun de ces verbes ne garantit seul la possibilité de restauration.",
+    "origin": "attested",
+    "status": "pending",
+    "revisions": [
+      {
+        "date": "2026-12-31",
+        "note": "Étude pilote, à soumettre à relecture."
+      }
+    ],
+    "related": [
+      "file.restore",
+      "file.move"
+    ],
+    "discouraged": [],
+    "demo": false
+  },
+  {
+    "id": "file.restore",
+    "domain": "file",
+    "definition": "Remettre un fichier de la corbeille à sa place précédente.",
+    "preferred": "Restituer",
+    "variants": [
+      "Restaurar"
+    ],
+    "partOfSpeech": "verb",
+    "equivalents": {
+      "fr": [
+        "Restaurer"
+      ],
+      "en": [
+        "Restore"
+      ]
+    },
+    "context": "Menu de la corbeille.",
+    "examples": [],
+    "attestations": [
+      {
+        "sourceId": "thunar",
+        "locator": "msgid \"_Restore\"",
+        "form": "Restituer",
+        "sense": "[exact] Restauration de fichier."
+      },
+      {
+        "sourceId": "nautilus",
+        "locator": "msgid \"_Undo Restore from Trash\"",
+        "form": "Restituer",
+        "sense": "[exact] Action de corbeille citée dans le libellé inverse."
+      },
+      {
+        "sourceId": "mw",
+        "locator": "undeletepage",
+        "form": "restaurar",
+        "sense": "[voisin] Récupération de pages."
+      },
+      {
+        "sourceId": "occ-en",
+        "locator": "L10388 · restore",
+        "form": "restituer",
+        "sense": "[général] Restitution générale."
+      }
+    ],
+    "rationale": "La précision ex li Paper-corb confirme le sens. Restaurar concerne aussi des pages de wiki. Vérifier les conflits de nom séparément.",
+    "origin": "attested",
+    "status": "pending",
+    "revisions": [
+      {
+        "date": "2026-12-31",
+        "note": "Étude pilote, à soumettre à relecture."
+      }
+    ],
+    "related": [
+      "file.delete",
+      "backup.create",
+      "edit.redo"
+    ],
+    "discouraged": [],
+    "demo": false
+  },
+  {
+    "id": "dialog.cancel",
+    "domain": "dialog",
+    "definition": "Abandonner la demande en cours avant validation.",
+    "preferred": "Anullar",
+    "variants": [
+      "Annular",
+      "Annullar"
+    ],
+    "partOfSpeech": "verb",
+    "equivalents": {
+      "fr": [
+        "Annuler"
+      ],
+      "en": [
+        "Cancel"
+      ]
+    },
+    "context": "Bouton de dialogue.",
+    "examples": [],
+    "attestations": [
+      {
+        "sourceId": "nautilus",
+        "locator": "msgid \"Cancel\"",
+        "form": "Anullar",
+        "sense": "[exact] Abandon d’opération."
+      },
+      {
+        "sourceId": "nautilus",
+        "locator": "msgid \"_Cancel\"",
+        "form": "Annular",
+        "sense": "[exact] Dialogue générique."
+      },
+      {
+        "sourceId": "nautilus",
+        "locator": "msgid \"Cance_l\"",
+        "form": "Annu_llar",
+        "sense": "[exact] Autre graphie, mnémonique interne."
+      },
+      {
+        "sourceId": "mw",
+        "locator": "cancel",
+        "form": "Anullar",
+        "sense": "[exact] Action d’abandon."
+      },
+      {
+        "sourceId": "occ-en",
+        "locator": "L1623 · cancel",
+        "form": "anullar",
+        "sense": "[général] Annulation générale."
+      }
+    ],
+    "rationale": "Trois graphies coexistent dans Nautilus. Anullar rejoint le CSV et MediaWiki. Pour revenir sur un acte terminé, rechercher Undo.",
+    "origin": "attested",
+    "status": "pending",
+    "revisions": [
+      {
+        "date": "2026-12-31",
+        "note": "Étude pilote, à soumettre à relecture."
+      }
+    ],
+    "related": [
+      "edit.undo",
+      "settings.apply"
+    ],
+    "discouraged": [],
+    "demo": false
+  },
+  {
+    "id": "edit.undo",
+    "domain": "edit",
+    "definition": "Inverser la dernière modification réversible déjà effectuée.",
+    "preferred": "Defar",
+    "variants": [],
+    "partOfSpeech": "verb",
+    "equivalents": {
+      "fr": [
+        "Annuler la dernière action"
+      ],
+      "en": [
+        "Undo"
+      ]
+    },
+    "context": "Menu Édition et raccourci d’annulation.",
+    "examples": [],
+    "attestations": [
+      {
+        "sourceId": "xed",
+        "locator": "msgid \"_Undo\"",
+        "form": "Defar",
+        "sense": "[exact] Éditeur de texte."
+      },
+      {
+        "sourceId": "nautilus",
+        "locator": "msgid \"Undo\"",
+        "form": "Defar",
+        "sense": "[exact] Historique du gestionnaire."
+      },
+      {
+        "sourceId": "occ-en",
+        "locator": "L12846 · undo",
+        "form": "defar",
+        "sense": "[général] Défaire au sens général."
+      }
+    ],
+    "rationale": "Le couple Defar et Refar évite la collision avec Anullar. Préciser l’action touchée si plusieurs objets ont un historique.",
+    "origin": "attested",
+    "status": "pending",
+    "revisions": [
+      {
+        "date": "2026-12-31",
+        "note": "Étude pilote, à soumettre à relecture."
+      }
+    ],
+    "related": [
+      "edit.redo",
+      "dialog.cancel"
+    ],
+    "discouraged": [],
+    "demo": false
+  },
+  {
+    "id": "edit.redo",
+    "domain": "edit",
+    "definition": "Exécuter de nouveau une action précédemment annulée dans l’historique.",
+    "preferred": "Refar",
+    "variants": [],
+    "partOfSpeech": "verb",
+    "equivalents": {
+      "fr": [
+        "Rétablir"
+      ],
+      "en": [
+        "Redo"
+      ]
+    },
+    "context": "Commande suivant Defar.",
+    "examples": [],
+    "attestations": [
+      {
+        "sourceId": "xed",
+        "locator": "msgid \"_Redo\"",
+        "form": "Refar",
+        "sense": "[exact] Réapplication dans le texte."
+      },
+      {
+        "sourceId": "nautilus",
+        "locator": "msgid \"Redo\"",
+        "form": "Refar",
+        "sense": "[exact] Réapplication dans les fichiers."
+      },
+      {
+        "sourceId": "occ-en",
+        "locator": "L10063 · re-",
+        "form": "re-crear",
+        "sense": "[général] Exemple du préfixe, pas du verbe complet."
+      }
+    ],
+    "rationale": "Refar est réellement utilisé et concorde avec re- au sens de répétition chez Haas. Restituer porterait sur l’objet récupéré.",
+    "origin": "attested",
+    "status": "pending",
+    "revisions": [
+      {
+        "date": "2026-12-31",
+        "note": "Étude pilote, à soumettre à relecture."
+      }
+    ],
+    "related": [
+      "edit.undo",
+      "file.restore"
+    ],
+    "discouraged": [],
+    "demo": false
+  },
+  {
+    "id": "file.print",
+    "domain": "file",
+    "definition": "Produire une sortie paginée via le système d’impression.",
+    "preferred": "Printar",
+    "variants": [],
+    "partOfSpeech": "verb",
+    "equivalents": {
+      "fr": [
+        "Imprimer"
+      ],
+      "en": [
+        "Print"
+      ]
+    },
+    "context": "Menu Document.",
+    "examples": [],
+    "attestations": [
+      {
+        "sourceId": "gtk",
+        "locator": "msgid \"Print\"",
+        "form": "Printar",
+        "sense": "[exact] Action d’impression."
+      },
+      {
+        "sourceId": "kiwix",
+        "locator": "print",
+        "form": "Printar",
+        "sense": "[exact] Commande du lecteur."
+      },
+      {
+        "sourceId": "occ-en",
+        "locator": "L9579 · print",
+        "form": "printar",
+        "sense": "[général] Impression générale."
+      }
+    ],
+    "rationale": "Printar a une base générale et deux emplois numériques. L’impression vers PDF peut demander une précision de destination.",
+    "origin": "attested",
+    "status": "pending",
+    "revisions": [
+      {
+        "date": "2026-12-31",
+        "note": "Étude pilote, à soumettre à relecture."
+      }
+    ],
+    "related": [
+      "file.file",
+      "file.save_as"
+    ],
+    "discouraged": [],
+    "demo": false
+  },
+  {
+    "id": "browser.browser",
+    "domain": "browser",
+    "definition": "Application qui charge et présente des pages du Web.",
+    "preferred": "Navigator Web",
+    "variants": [
+      "Navigator"
+    ],
+    "partOfSpeech": "noun",
+    "equivalents": {
+      "fr": [
+        "Navigateur web"
+      ],
+      "en": [
+        "Web browser"
+      ]
+    },
+    "context": "Choix de l’application par défaut.",
+    "examples": [],
+    "attestations": [
+      {
+        "sourceId": "epiphany",
+        "locator": "msgid \"Web Browser\"",
+        "form": "Navigator Web",
+        "sense": "[exact] Désignation de l’application."
+      },
+      {
+        "sourceId": "koodo",
+        "locator": "Open url with built-in browser",
+        "form": "navigator",
+        "sense": "[exact] Navigateur intégré du lecteur."
+      }
+    ],
+    "rationale": "La forme complète distingue l’application d’un navigateur de fichiers. Le nom court est attesté en phrase. La casse de Web reste éditoriale.",
+    "origin": "attested",
+    "status": "pending",
+    "revisions": [
+      {
+        "date": "2026-12-31",
+        "note": "Étude pilote, à soumettre à relecture."
+      }
+    ],
+    "related": [
+      "browser.tab",
+      "browser.address_bar"
+    ],
+    "discouraged": [],
+    "demo": false
+  },
+  {
+    "id": "browser.tab",
+    "domain": "browser",
+    "definition": "Vue de page sélectionnable dans une fenêtre partagée.",
+    "preferred": "Carte",
+    "variants": [],
+    "partOfSpeech": "noun",
+    "equivalents": {
+      "fr": [
+        "Onglet"
+      ],
+      "en": [
+        "Tab"
+      ]
+    },
+    "context": "Choix entre pages ouvertes.",
+    "examples": [],
+    "attestations": [
+      {
+        "sourceId": "gtk",
+        "locator": "msgid \"Tab\"",
+        "form": "Carte",
+        "sense": "[exact] Page du composant notebook."
+      },
+      {
+        "sourceId": "epiphany",
+        "locator": "msgid \"Open a new tab\"",
+        "form": "carte",
+        "sense": "[exact] Vue de navigation."
+      },
+      {
+        "sourceId": "gtk",
+        "locator": "msgid \"Tab\" · msgctxt \"keyboard label\"",
+        "form": "Tab",
+        "sense": "[voisin] Nom d’une touche, sens distinct."
+      },
+      {
+        "sourceId": "occ-en",
+        "locator": "L12099 · tab",
+        "form": "lace-punta",
+        "sense": "[général] Bout de lacet, homonyme sans valeur informatique."
+      }
+    ],
+    "rationale": "Carte fonctionne dans la famille Nov carte. Ne pas reprendre Tab, qui désigne également une touche physique dans GTK.",
+    "origin": "attested",
+    "status": "pending",
+    "revisions": [
+      {
+        "date": "2026-12-31",
+        "note": "Étude pilote, à soumettre à relecture."
+      }
+    ],
+    "related": [
+      "browser.new_tab",
+      "ui.window"
+    ],
+    "discouraged": [],
+    "demo": false
+  },
+  {
+    "id": "browser.new_tab",
+    "domain": "browser",
+    "definition": "Nouvelle vue de navigation créée dans la fenêtre courante.",
+    "preferred": "Nov carte",
+    "variants": [],
+    "partOfSpeech": "noun",
+    "equivalents": {
+      "fr": [
+        "Nouvel onglet"
+      ],
+      "en": [
+        "New Tab"
+      ]
+    },
+    "context": "Commande brève du menu du navigateur.",
+    "examples": [],
+    "attestations": [
+      {
+        "sourceId": "epiphany",
+        "locator": "msgid \"New Tab\"",
+        "form": "Nov carte",
+        "sense": "[exact] Nom du nouvel onglet."
+      },
+      {
+        "sourceId": "kiwix",
+        "locator": "new-tab",
+        "form": "Nov carte",
+        "sense": "[exact] Commande du lecteur."
+      },
+      {
+        "sourceId": "epiphany",
+        "locator": "msgid \"Open a new tab\"",
+        "form": "Aperter un nov carte",
+        "sense": "[exact] Action développée."
+      }
+    ],
+    "rationale": "Les deux lecteurs utilisent le groupe nominal. L’instruction développée peut employer Aperter. Ne pas confondre avec l’ouverture d’une fenêtre.",
+    "origin": "attested",
+    "status": "pending",
+    "revisions": [
+      {
+        "date": "2026-12-31",
+        "note": "Étude pilote, à soumettre à relecture."
+      }
+    ],
+    "related": [
+      "browser.tab",
+      "file.open"
+    ],
+    "discouraged": [],
+    "demo": false
+  },
+  {
+    "id": "browser.history",
+    "domain": "browser",
+    "definition": "Liste chronologique des pages visitées conservée par le navigateur.",
+    "preferred": "Diarium",
+    "variants": [
+      "Historico"
+    ],
+    "partOfSpeech": "noun",
+    "equivalents": {
+      "fr": [
+        "Historique de navigation"
+      ],
+      "en": [
+        "Browsing history"
+      ]
+    },
+    "context": "Menu de consultation des visites.",
+    "examples": [],
+    "attestations": [
+      {
+        "sourceId": "epiphany",
+        "locator": "msgid \"History\"",
+        "form": "Diarium",
+        "sense": "[exact] Titre du dialogue d’historique."
+      },
+      {
+        "sourceId": "epiphany",
+        "locator": "msgid \"Remove all history\"",
+        "form": "diarium",
+        "sense": "[exact] Suppression des visites."
+      },
+      {
+        "sourceId": "mw",
+        "locator": "history-title",
+        "form": "Historico",
+        "sense": "[voisin] Historique de révision."
+      },
+      {
+        "sourceId": "occ-en",
+        "locator": "L7166 · log",
+        "form": "diarium",
+        "sense": "[général] Journal de bord."
+      }
+    ],
+    "rationale": "Diarium est explicitement employé pour les visites. Historico dans MediaWiki concerne les versions d’une page. L’extension de ce dernier à la navigation reste à discuter.",
+    "origin": "attested",
+    "status": "pending",
+    "revisions": [
+      {
+        "date": "2026-12-31",
+        "note": "Étude pilote, à soumettre à relecture."
+      }
+    ],
+    "related": [
+      "browser.private",
+      "browser.bookmark"
+    ],
+    "discouraged": [],
+    "demo": false
+  },
+  {
+    "id": "browser.bookmark",
+    "domain": "browser",
+    "definition": "Lien vers une page conservé volontairement pour y revenir.",
+    "preferred": "Marca-págine",
+    "variants": [],
+    "partOfSpeech": "noun",
+    "equivalents": {
+      "fr": [
+        "Marque-page"
+      ],
+      "en": [
+        "Bookmark"
+      ]
+    },
+    "context": "Propriétés d’un favori web.",
+    "examples": [],
+    "attestations": [
+      {
+        "sourceId": "epiphany",
+        "locator": "msgid \"Bookmark\"",
+        "form": "Marca-págine",
+        "sense": "[exact] Propriétés du favori."
+      },
+      {
+        "sourceId": "mozilla-tbx",
+        "locator": "conceptEntry c596 · langSec ie",
+        "form": "marca-págine",
+        "sense": "[exact] Nom du raccourci de navigation."
+      },
+      {
+        "sourceId": "mozilla-tbx",
+        "locator": "conceptEntry c595 · langSec ie",
+        "form": "marcar",
+        "sense": "[voisin] Verbe correspondant."
+      },
+      {
+        "sourceId": "dolphin",
+        "locator": "msgid \"&Bookmarks\" · msgctxt \"@title:menu\"",
+        "form": "Marca-págines",
+        "sense": "[voisin] Signets d’emplacements."
+      }
+    ],
+    "rationale": "Le glossaire distingue l’objet et l’action marcar. Au pluriel vérifier le nombre sur le second élément. Éviter la confusion avec un signet de lecture.",
+    "origin": "attested",
+    "status": "pending",
+    "revisions": [
+      {
+        "date": "2026-12-31",
+        "note": "Étude pilote, à soumettre à relecture."
+      }
+    ],
+    "related": [
+      "browser.history",
+      "browser.address_bar"
+    ],
+    "discouraged": [],
+    "demo": false
+  },
+  {
+    "id": "browser.address_bar",
+    "domain": "browser",
+    "definition": "Champ permettant de lire et modifier l’adresse de la page web active.",
+    "preferred": "Barre de adresse",
+    "variants": [
+      "Panel de localisation"
+    ],
+    "partOfSpeech": "noun",
+    "equivalents": {
+      "fr": [
+        "Barre d’adresse"
+      ],
+      "en": [
+        "Address bar"
+      ]
+    },
+    "context": "Focalisation du champ d’URL.",
+    "examples": [],
+    "attestations": [
+      {
+        "sourceId": "epiphany",
+        "locator": "msgid \"_Address\"",
+        "form": "Adresse",
+        "sense": "[voisin] Champ d’adresse du marque-page."
+      },
+      {
+        "sourceId": "dolphin",
+        "locator": "msgid \"Location Bar\" · msgctxt \"@action:inmenu\"",
+        "form": "Panel de localisation / Paneles de localisation",
+        "sense": "[voisin] Barre de chemin du gestionnaire."
+      },
+      {
+        "sourceId": "icewm",
+        "locator": "msgid \"Show Taskbar\"",
+        "form": "barre de taches",
+        "sense": "[voisin] Modèle syntaxique pour barre."
+      },
+      {
+        "sourceId": "occ-en",
+        "locator": "L110 · address",
+        "form": "adresse",
+        "sense": "[général] Adresse générale."
+      }
+    ],
+    "rationale": "Candidature ouverte. La construction avec de suit Haas § 143 et le modèle de la barre des tâches. Aucune preuve du groupe entier. Le panneau de Dolphin gère des chemins, pas nécessairement des URL web.",
+    "origin": "modern_proposal",
+    "status": "pending",
+    "revisions": [
+      {
+        "date": "2026-12-31",
+        "note": "Étude pilote, à soumettre à relecture."
+      }
+    ],
+    "related": [
+      "browser.browser",
+      "ui.taskbar"
+    ],
+    "discouraged": [],
+    "demo": false
+  },
+  {
+    "id": "browser.reload",
+    "domain": "browser",
+    "definition": "Demander de nouveau la ressource affichée dans l’onglet.",
+    "preferred": "Recargar",
+    "variants": [
+      "Refriscar"
+    ],
+    "partOfSpeech": "verb",
+    "equivalents": {
+      "fr": [
+        "Actualiser"
+      ],
+      "en": [
+        "Reload"
+      ]
+    },
+    "context": "Rechargement de page, sans mise à jour logicielle.",
+    "examples": [],
+    "attestations": [
+      {
+        "sourceId": "epiphany",
+        "locator": "msgid \"Reload\"",
+        "form": "Recargar",
+        "sense": "[exact] Nouvelle demande de la page."
+      },
+      {
+        "sourceId": "dolphin",
+        "locator": "msgid \"Reload\"",
+        "form": "Recargar",
+        "sense": "[voisin] Relecture du répertoire."
+      },
+      {
+        "sourceId": "evolution",
+        "locator": "msgid \"_Refresh\"",
+        "form": "Refriscar",
+        "sense": "[voisin] Rafraîchissement dans une autre application."
+      },
+      {
+        "sourceId": "occ-en",
+        "locator": "L7133 · load",
+        "form": "cargar",
+        "sense": "[général] Charger au sens général."
+      }
+    ],
+    "rationale": "Recargar décrit la répétition du chargement. Refriscar est une piste pour rafraîchir des données, à évaluer distinctement si aucune page n’est chargée.",
+    "origin": "attested",
+    "status": "pending",
+    "revisions": [
+      {
+        "date": "2026-12-31",
+        "note": "Étude pilote, à soumettre à relecture."
+      }
+    ],
+    "related": [
+      "browser.tab",
+      "browser.download"
+    ],
+    "discouraged": [],
+    "demo": false
+  },
+  {
+    "id": "browser.download",
+    "domain": "browser",
+    "definition": "Recevoir une ressource distante vers l’appareil local.",
+    "preferred": "Descargar",
+    "variants": [],
+    "partOfSpeech": "verb",
+    "equivalents": {
+      "fr": [
+        "Télécharger"
+      ],
+      "en": [
+        "Download"
+      ]
+    },
+    "context": "Bouton de réception d’un fichier.",
+    "examples": [],
+    "attestations": [
+      {
+        "sourceId": "epiphany",
+        "locator": "msgid \"_Download\"",
+        "form": "Descargar",
+        "sense": "[exact] Commande du gestionnaire de téléchargements."
+      },
+      {
+        "sourceId": "epiphany",
+        "locator": "msgid \"Download requested\"",
+        "form": "Descarga",
+        "sense": "[exact] Nom de la demande de téléchargement."
+      },
+      {
+        "sourceId": "koodo",
+        "locator": "Download",
+        "form": "Descargar",
+        "sense": "[exact] Commande de réception."
+      }
+    ],
+    "rationale": "L’action et la fin de transfert se retrouvent dans le navigateur. Préciser la destination si la direction est ambiguë. La qualité globale de Koodo limite son poids.",
+    "origin": "attested",
+    "status": "pending",
+    "revisions": [
+      {
+        "date": "2026-12-31",
+        "note": "Étude pilote, à soumettre à relecture."
+      }
+    ],
+    "related": [
+      "browser.upload",
+      "file.save"
+    ],
+    "discouraged": [],
+    "demo": false
+  },
+  {
+    "id": "browser.upload",
+    "domain": "browser",
+    "definition": "Envoyer un fichier local vers un serveur.",
+    "preferred": "Cargar file",
+    "variants": [
+      "Cargar"
+    ],
+    "partOfSpeech": "verb",
+    "equivalents": {
+      "fr": [
+        "Téléverser"
+      ],
+      "en": [
+        "Upload"
+      ]
+    },
+    "context": "Action d’envoi vers un site.",
+    "examples": [],
+    "attestations": [
+      {
+        "sourceId": "mw",
+        "locator": "uploadbtn",
+        "form": "Cargar file",
+        "sense": "[exact] Bouton d’envoi au site."
+      },
+      {
+        "sourceId": "mw",
+        "locator": "upload-dialog-title",
+        "form": "Cargar un file",
+        "sense": "[exact] Titre du dialogue d’envoi."
+      },
+      {
+        "sourceId": "mw",
+        "locator": "tooltip-n-randompage",
+        "form": "Cargar",
+        "sense": "[voisin] Chargement de page, direction différente."
+      },
+      {
+        "sourceId": "occ-en",
+        "locator": "L7133 · load",
+        "form": "cargar",
+        "sense": "[général] Sens courant."
+      }
+    ],
+    "rationale": "La commande complète de MediaWiki garde l’objet. Cargar seul désigne aussi le chargement d’une page. Demander une relecture sur la destination explicite.",
+    "origin": "attested",
+    "status": "pending",
+    "revisions": [
+      {
+        "date": "2026-12-31",
+        "note": "Étude pilote, à soumettre à relecture."
+      }
+    ],
+    "related": [
+      "browser.download",
+      "file.file"
+    ],
+    "discouraged": [],
+    "demo": false
+  },
+  {
+    "id": "browser.search",
+    "domain": "browser",
+    "definition": "Lancer une requête pour retrouver des contenus selon un critère.",
+    "preferred": "Serchar",
+    "variants": [
+      "Trovar"
+    ],
+    "partOfSpeech": "verb",
+    "equivalents": {
+      "fr": [
+        "Rechercher"
+      ],
+      "en": [
+        "Search"
+      ]
+    },
+    "context": "Commande du champ de recherche.",
+    "examples": [],
+    "attestations": [
+      {
+        "sourceId": "mw",
+        "locator": "searchbutton",
+        "form": "Serchar",
+        "sense": "[exact] Bouton de recherche."
+      },
+      {
+        "sourceId": "epiphany",
+        "locator": "msgid \"Search\"",
+        "form": "Serchar",
+        "sense": "[exact] Recherche dans les données du navigateur."
+      },
+      {
+        "sourceId": "epiphany",
+        "locator": "msgid \"Find…\"",
+        "form": "Trovar",
+        "sense": "[voisin] Recherche dans la page."
+      },
+      {
+        "sourceId": "occ-en",
+        "locator": "L10886 · search",
+        "form": "serchar",
+        "sense": "[général] Verbe général."
+      }
+    ],
+    "rationale": "Serchar met en avant la requête. Trovar est employé pour retrouver dans la page. Tester cette distinction sur une commande de recherche locale.",
+    "origin": "attested",
+    "status": "pending",
+    "revisions": [
+      {
+        "date": "2026-12-31",
+        "note": "Étude pilote, à soumettre à relecture."
+      }
+    ],
+    "related": [
+      "browser.history",
+      "browser.address_bar"
+    ],
+    "discouraged": [],
+    "demo": false
+  },
+  {
+    "id": "browser.private",
+    "domain": "browser",
+    "definition": "Mode qui limite la conservation locale de traces après fermeture des fenêtres privées.",
+    "preferred": "Navigation privat",
+    "variants": [],
+    "partOfSpeech": "noun",
+    "equivalents": {
+      "fr": [
+        "Navigation privée"
+      ],
+      "en": [
+        "Private Browsing"
+      ]
+    },
+    "context": "Titre de la session privée.",
+    "examples": [],
+    "attestations": [
+      {
+        "sourceId": "epiphany",
+        "locator": "msgid \"Private Browsing\"",
+        "form": "Navigation privat",
+        "sense": "[exact] Nom du mode."
+      },
+      {
+        "sourceId": "occ-en",
+        "locator": "L9586 · private",
+        "form": "privat",
+        "sense": "[général] Adjectif, sans garantie technique."
+      }
+    ],
+    "rationale": "L’expression est reprise telle quelle. Son sens ne garantit ni anonymat réseau ni effacement des fichiers téléchargés. Faire relire l’explication de la portée.",
+    "origin": "attested",
+    "status": "pending",
+    "revisions": [
+      {
+        "date": "2026-12-31",
+        "note": "Étude pilote, à soumettre à relecture."
+      }
+    ],
+    "related": [
+      "browser.history",
+      "account.privacy"
+    ],
+    "discouraged": [],
+    "demo": false
+  },
+  {
+    "id": "settings.settings",
+    "domain": "settings",
+    "definition": "Ensemble des options configurables d’un système ou d’une application.",
+    "preferred": "Parametres",
+    "variants": [
+      "Preferenties"
+    ],
+    "partOfSpeech": "noun",
+    "equivalents": {
+      "fr": [
+        "Paramètres"
+      ],
+      "en": [
+        "Settings"
+      ]
+    },
+    "context": "Entrée générale de configuration.",
+    "examples": [],
+    "attestations": [
+      {
+        "sourceId": "settings",
+        "locator": "msgid \"Settings\"",
+        "form": "Parametres",
+        "sense": "[exact] Application système."
+      },
+      {
+        "sourceId": "syphon",
+        "locator": "title-view-settings",
+        "form": "Parametres",
+        "sense": "[exact] Vue de configuration."
+      },
+      {
+        "sourceId": "kiwix",
+        "locator": "settings",
+        "form": "Preferenties",
+        "sense": "[exact] Autre choix pour la même clé anglaise."
+      }
+    ],
+    "rationale": "Le panneau système et Syphon concordent. Kiwix emploie Preferenties. Conserver la distinction si les deux écrans coexistent et la tester auprès des utilisateurs.",
+    "origin": "attested",
+    "status": "pending",
+    "revisions": [
+      {
+        "date": "2026-12-31",
+        "note": "Étude pilote, à soumettre à relecture."
+      }
+    ],
+    "related": [
+      "settings.preferences",
+      "settings.reset"
+    ],
+    "discouraged": [],
+    "demo": false
+  },
+  {
+    "id": "settings.preferences",
+    "domain": "settings",
+    "definition": "Choix durables propres à l’utilisateur d’une application.",
+    "preferred": "Preferenties",
+    "variants": [],
+    "partOfSpeech": "noun",
+    "equivalents": {
+      "fr": [
+        "Préférences"
+      ],
+      "en": [
+        "Preferences"
+      ]
+    },
+    "context": "Menu des options personnelles.",
+    "examples": [],
+    "attestations": [
+      {
+        "sourceId": "epiphany",
+        "locator": "msgid \"Pr_eferences\"",
+        "form": "Pr_eferenties",
+        "sense": "[exact] Menu du navigateur."
+      },
+      {
+        "sourceId": "gtk",
+        "locator": "msgid \"Preferences\"",
+        "form": "Preferenties",
+        "sense": "[exact] Préférences de l’outil."
+      },
+      {
+        "sourceId": "mozilla-tbx",
+        "locator": "conceptEntry c441 · langSec ie",
+        "form": "preferentie",
+        "sense": "[exact] Option personnalisée d’un logiciel."
+      }
+    ],
+    "rationale": "Le pluriel du menu rejoint le singulier du glossaire. La frontière avec les paramètres dépend du logiciel. Éviter deux entrées pour un seul écran.",
+    "origin": "attested",
+    "status": "pending",
+    "revisions": [
+      {
+        "date": "2026-12-31",
+        "note": "Étude pilote, à soumettre à relecture."
+      }
+    ],
+    "related": [
+      "settings.settings",
+      "settings.apply"
+    ],
+    "discouraged": [],
+    "demo": false
+  },
+  {
+    "id": "settings.apply",
+    "domain": "settings",
+    "definition": "Rendre effectifs les changements sélectionnés sans nécessairement fermer le dialogue.",
+    "preferred": "Applicar",
+    "variants": [
+      "Aplicar"
+    ],
+    "partOfSpeech": "verb",
+    "equivalents": {
+      "fr": [
+        "Appliquer"
+      ],
+      "en": [
+        "Apply"
+      ]
+    },
+    "context": "Réglages de l’affichage.",
+    "examples": [],
+    "attestations": [
+      {
+        "sourceId": "settings",
+        "locator": "msgid \"_Apply\"",
+        "form": "Applicar",
+        "sense": "[exact] Mise en œuvre des réglages d’affichage."
+      },
+      {
+        "sourceId": "gtk",
+        "locator": "msgid \"_Apply\"",
+        "form": "Applicar",
+        "sense": "[exact] Réglages de page."
+      },
+      {
+        "sourceId": "occ-en",
+        "locator": "L539 · apply",
+        "form": "aplicar",
+        "sense": "[général] Graphie simplifiée du verbe général."
+      }
+    ],
+    "rationale": "Applicar domine dans les commandes consultées. Aplicar suit la simplification graphique possible chez Haas § 10. Vérifier la famille du substantif avant harmonisation.",
+    "origin": "attested",
+    "status": "pending",
+    "revisions": [
+      {
+        "date": "2026-12-31",
+        "note": "Étude pilote, à soumettre à relecture."
+      }
+    ],
+    "related": [
+      "settings.preferences",
+      "dialog.cancel"
+    ],
+    "discouraged": [],
+    "demo": false
+  },
+  {
+    "id": "settings.reset",
+    "domain": "settings",
+    "definition": "Ramener un paramètre à sa valeur de référence.",
+    "preferred": "Reverter",
+    "variants": [
+      "Reiniciar"
+    ],
+    "partOfSpeech": "verb",
+    "equivalents": {
+      "fr": [
+        "Réinitialiser"
+      ],
+      "en": [
+        "Reset"
+      ]
+    },
+    "context": "Bouton près d’une propriété modifiée.",
+    "examples": [],
+    "attestations": [
+      {
+        "sourceId": "gtk",
+        "locator": "msgid \"Reset\"",
+        "form": "Reverter",
+        "sense": "[exact] Éditeur de propriété."
+      },
+      {
+        "sourceId": "nautilus",
+        "locator": "msgid \"_Reset\"",
+        "form": "Reverter",
+        "sense": "[voisin] Retour dans un dialogue de conflit."
+      },
+      {
+        "sourceId": "occ-en",
+        "locator": "L10358 · reset",
+        "form": "reiniciar",
+        "sense": "[général] Traduction sans cible indiquée."
+      },
+      {
+        "sourceId": "occ-en",
+        "locator": "L10436 · revert",
+        "form": "reverter",
+        "sense": "[général] Revenir."
+      }
+    ],
+    "rationale": "Reverter décrit un retour, mais la cible doit être nommée. Reiniciar risque d’évoquer un redémarrage. Vérifier si la référence est la valeur initiale ou celle d’usine.",
+    "origin": "attested",
+    "status": "pending",
+    "revisions": [
+      {
+        "date": "2026-12-31",
+        "note": "Étude pilote, à soumettre à relecture."
+      }
+    ],
+    "related": [
+      "settings.settings",
+      "edit.undo"
+    ],
+    "discouraged": [],
+    "demo": false
+  },
+  {
+    "id": "account.username",
+    "domain": "account",
+    "definition": "Identifiant textuel qui désigne un compte lors de la connexion.",
+    "preferred": "Nómine de usator",
+    "variants": [],
+    "partOfSpeech": "noun",
+    "equivalents": {
+      "fr": [
+        "Nom d’utilisateur"
+      ],
+      "en": [
+        "Username"
+      ]
+    },
+    "context": "Champ distinct de celui du secret.",
+    "examples": [],
+    "attestations": [
+      {
+        "sourceId": "mw",
+        "locator": "userlogin-yourname",
+        "form": "Nómine de usator",
+        "sense": "[exact] Champ de connexion."
+      },
+      {
+        "sourceId": "epiphany",
+        "locator": "msgid \"Username\"",
+        "form": "Nómine de usator",
+        "sense": "[exact] Identifiant mémorisé."
+      },
+      {
+        "sourceId": "syphon",
+        "locator": "header-signup-username",
+        "form": "nómine de usator",
+        "sense": "[exact] Création de l’identifiant."
+      }
+    ],
+    "rationale": "L’expression converge dans le navigateur et le wiki. Vérifier si le produit demande plutôt une adresse ou un pseudonyme public.",
+    "origin": "attested",
+    "status": "pending",
+    "revisions": [
+      {
+        "date": "2026-12-31",
+        "note": "Étude pilote, à soumettre à relecture."
+      }
+    ],
+    "related": [
+      "account.password",
+      "account.login"
+    ],
+    "discouraged": [],
+    "demo": false
+  },
+  {
+    "id": "account.password",
+    "domain": "account",
+    "definition": "Secret textuel servant à authentifier l’utilisateur.",
+    "preferred": "Contrasigne",
+    "variants": [
+      "Parol-passe",
+      "Passa-parol"
+    ],
+    "partOfSpeech": "noun",
+    "equivalents": {
+      "fr": [
+        "Mot de passe"
+      ],
+      "en": [
+        "Password"
+      ]
+    },
+    "context": "Champ de connexion masqué.",
+    "examples": [],
+    "attestations": [
+      {
+        "sourceId": "epiphany",
+        "locator": "msgid \"Password\"",
+        "form": "Contrasigne",
+        "sense": "[exact] Secret associé au compte."
+      },
+      {
+        "sourceId": "syphon",
+        "locator": "label-password",
+        "form": "contrasigne",
+        "sense": "[exact] Champ de secret."
+      },
+      {
+        "sourceId": "mw",
+        "locator": "userlogin-yourpassword",
+        "form": "Parol-passe",
+        "sense": "[exact] Forme du wiki."
+      },
+      {
+        "sourceId": "masty",
+        "locator": "ie.auth.reset_password",
+        "form": "passa-parol",
+        "sense": "[exact] Réinitialisation du secret."
+      }
+    ],
+    "rationale": "Contrasigne est bref et commun au navigateur et au client mobile. Les deux composés attestés inversent leurs éléments. Ne pas transposer ce choix aux codes temporaires.",
+    "origin": "attested",
+    "status": "pending",
+    "revisions": [
+      {
+        "date": "2026-12-31",
+        "note": "Étude pilote, à soumettre à relecture."
+      }
+    ],
+    "related": [
+      "account.username",
+      "account.login"
+    ],
+    "discouraged": [],
+    "demo": false
+  },
+  {
+    "id": "account.login",
+    "domain": "account",
+    "definition": "Établir une session authentifiée auprès du service.",
+    "preferred": "Aperter session",
+    "variants": [
+      "Aperter un session",
+      "Intrar"
+    ],
+    "partOfSpeech": "verb",
+    "equivalents": {
+      "fr": [
+        "Se connecter"
+      ],
+      "en": [
+        "Log in"
+      ]
+    },
+    "context": "Bouton de connexion à un compte.",
+    "examples": [],
+    "attestations": [
+      {
+        "sourceId": "mw",
+        "locator": "login",
+        "form": "Aperter session",
+        "sense": "[exact] Accès au compte."
+      },
+      {
+        "sourceId": "syphon",
+        "locator": "button-login",
+        "form": "Aperter un session",
+        "sense": "[exact] Ouverture avec article."
+      },
+      {
+        "sourceId": "masty",
+        "locator": "ie.auth.login",
+        "form": "Intrar",
+        "sense": "[exact] Connexion au service."
+      }
+    ],
+    "rationale": "Le terme session permet une paire explicite avec Cluder. L’article varie. Intrar est plus court mais peut aussi concerner l’entrée dans une salle.",
+    "origin": "attested",
+    "status": "pending",
+    "revisions": [
+      {
+        "date": "2026-12-31",
+        "note": "Étude pilote, à soumettre à relecture."
+      }
+    ],
+    "related": [
+      "account.logout",
+      "account.username"
+    ],
+    "discouraged": [],
+    "demo": false
+  },
+  {
+    "id": "account.logout",
+    "domain": "account",
+    "definition": "Mettre fin à la session authentifiée sans supprimer le compte.",
+    "preferred": "Cluder li session",
+    "variants": [
+      "Surtir",
+      "Exear",
+      "Surtida"
+    ],
+    "partOfSpeech": "verb",
+    "equivalents": {
+      "fr": [
+        "Se déconnecter"
+      ],
+      "en": [
+        "Log out"
+      ]
+    },
+    "context": "Menu du compte actif.",
+    "examples": [],
+    "attestations": [
+      {
+        "sourceId": "syphon",
+        "locator": "list-item-settings-logout",
+        "form": "Cluder li session",
+        "sense": "[exact] Fin de session du compte."
+      },
+      {
+        "sourceId": "settings",
+        "locator": "msgid \"Log out\"",
+        "form": "Cluder li session",
+        "sense": "[exact] Fin de session système."
+      },
+      {
+        "sourceId": "mw",
+        "locator": "logout",
+        "form": "Surtida",
+        "sense": "[exact] Intitulé nominal."
+      },
+      {
+        "sourceId": "mw",
+        "locator": "tooltip-pt-logout",
+        "form": "Surtir",
+        "sense": "[exact] Verbe de l’infobulle."
+      },
+      {
+        "sourceId": "masty",
+        "locator": "ie.auth.logout",
+        "form": "Exear",
+        "sense": "[exact] Sortie du service."
+      }
+    ],
+    "rationale": "La formulation complète distingue fin de session et sortie d’application. Le wiki alterne nom et verbe. Vérifier si la commande vaut pour tous les appareils.",
+    "origin": "attested",
+    "status": "pending",
+    "revisions": [
+      {
+        "date": "2026-12-31",
+        "note": "Étude pilote, à soumettre à relecture."
+      }
+    ],
+    "related": [
+      "account.login",
+      "account.privacy"
+    ],
+    "discouraged": [],
+    "demo": false
+  },
+  {
+    "id": "account.privacy",
+    "domain": "account",
+    "definition": "Contrôle de la visibilité et de la collecte des informations personnelles.",
+    "preferred": "Privatie",
+    "variants": [],
+    "partOfSpeech": "noun",
+    "equivalents": {
+      "fr": [
+        "Confidentialité"
+      ],
+      "en": [
+        "Privacy"
+      ]
+    },
+    "context": "Rubrique de protection de la vie privée.",
+    "examples": [],
+    "attestations": [
+      {
+        "sourceId": "settings",
+        "locator": "msgid \"Privacy\"",
+        "form": "Privatie",
+        "sense": "[exact] Rubrique système."
+      },
+      {
+        "sourceId": "syphon",
+        "locator": "list-item-settings-privacy",
+        "form": "Privatie",
+        "sense": "[exact] Rubrique du client mobile."
+      },
+      {
+        "sourceId": "mw",
+        "locator": "privacy",
+        "form": "Politica de privatie",
+        "sense": "[voisin] Lien vers une politique."
+      },
+      {
+        "sourceId": "occ-en",
+        "locator": "L9585 · privacy",
+        "form": "privatie",
+        "sense": "[général] Vie privée générale."
+      }
+    ],
+    "rationale": "Privatie convient à une rubrique concernant la vie privée. Une politique est un document. La confidentialité d’un message chiffré mérite un autre concept.",
+    "origin": "attested",
+    "status": "pending",
+    "revisions": [
+      {
+        "date": "2026-12-31",
+        "note": "Étude pilote, à soumettre à relecture."
+      }
+    ],
+    "related": [
+      "browser.private",
+      "account.logout"
+    ],
+    "discouraged": [],
+    "demo": false
+  },
+  {
+    "id": "mail.email",
+    "domain": "mail",
+    "definition": "Service ou moyen d’échange de messages par adresse électronique.",
+    "preferred": "Electronic posta",
+    "variants": [
+      "E-post",
+      "E-missage"
+    ],
+    "partOfSpeech": "noun",
+    "equivalents": {
+      "fr": [
+        "Courrier électronique"
+      ],
+      "en": [
+        "Email"
+      ]
+    },
+    "context": "Nom du canal de communication.",
+    "examples": [],
+    "attestations": [
+      {
+        "sourceId": "cm298",
+        "locator": "#art-3 · récit de visite au CDELI",
+        "form": "electronic posta",
+        "sense": "[exact] Moyen utilisé pour demander des livres."
+      },
+      {
+        "sourceId": "occ-de",
+        "locator": "L3396 · E-Mail",
+        "form": "electronic posta",
+        "sense": "[exact] Nom du courrier électronique."
+      },
+      {
+        "sourceId": "occ-de",
+        "locator": "L3440 · E-Mail",
+        "form": "e-missage",
+        "sense": "[voisin] Autre lecture de cette entrée."
+      },
+      {
+        "sourceId": "evolution",
+        "locator": "msgid \"Email\"",
+        "form": "E-post",
+        "sense": "[voisin] Champ de contact."
+      }
+    ],
+    "rationale": "Le récit et le CSV concordent. E-post est plus court mais peut désigner une adresse. E-missage évoque plutôt une unité. Tester la forme courte en menu.",
+    "origin": "attested",
+    "status": "pending",
+    "revisions": [
+      {
+        "date": "2026-12-31",
+        "note": "Étude pilote, à soumettre à relecture."
+      }
+    ],
+    "related": [
+      "mail.message",
+      "mail.send"
+    ],
+    "discouraged": [],
+    "demo": false
+  },
+  {
+    "id": "mail.message",
+    "domain": "mail",
+    "definition": "Unité de correspondance consultable dans une boîte aux lettres.",
+    "preferred": "Missage",
+    "variants": [],
+    "partOfSpeech": "noun",
+    "equivalents": {
+      "fr": [
+        "Message"
+      ],
+      "en": [
+        "Message"
+      ]
+    },
+    "context": "Menu d’action sur un courriel sélectionné.",
+    "examples": [],
+    "attestations": [
+      {
+        "sourceId": "evolution",
+        "locator": "msgid \"Message\"",
+        "form": "Missage / Missages",
+        "sense": "[exact] Objet du lecteur de courrier."
+      },
+      {
+        "sourceId": "occ-en",
+        "locator": "L7643 · message",
+        "form": "missage",
+        "sense": "[général] Communication au sens large."
+      }
+    ],
+    "rationale": "Missage désigne bien l’unité traitée. Le terme général peut aussi viser une alerte système. L’indication de boîte lève l’ambiguïté.",
+    "origin": "attested",
+    "status": "pending",
+    "revisions": [
+      {
+        "date": "2026-12-31",
+        "note": "Étude pilote, à soumettre à relecture."
+      }
+    ],
+    "related": [
+      "mail.email",
+      "mail.reply",
+      "mail.forward"
+    ],
+    "discouraged": [],
+    "demo": false
+  },
+  {
+    "id": "mail.attachment",
+    "domain": "mail",
+    "definition": "Fichier joint à un message et transmis avec lui.",
+    "preferred": "Atachament",
+    "variants": [
+      "Anexe"
+    ],
+    "partOfSpeech": "noun",
+    "equivalents": {
+      "fr": [
+        "Pièce jointe"
+      ],
+      "en": [
+        "Attachment"
+      ]
+    },
+    "context": "Choix du traitement des pièces jointes dans une réponse.",
+    "examples": [],
+    "attestations": [
+      {
+        "sourceId": "evolution",
+        "locator": "msgid \"Attachment\" · msgctxt \"ReplyForward\"",
+        "form": "Atachament",
+        "sense": "[exact] Traitement des pièces en réponse ou transfert."
+      },
+      {
+        "sourceId": "occ-en",
+        "locator": "L718 · attach",
+        "form": "atachar (-ament)",
+        "sense": "[général] Famille morphologique."
+      },
+      {
+        "sourceId": "occ-de",
+        "locator": "L406 · Anhang",
+        "form": "anexe",
+        "sense": "[général] Annexe générale."
+      }
+    ],
+    "rationale": "Le nom du client mail correspond à la famille atachar et au suffixe indiqué dans le CSV. Anexe reste général. Vérifier séparément le lien de partage.",
+    "origin": "attested",
+    "status": "pending",
+    "revisions": [
+      {
+        "date": "2026-12-31",
+        "note": "Étude pilote, à soumettre à relecture."
+      }
+    ],
+    "related": [
+      "mail.message",
+      "file.file"
+    ],
+    "discouraged": [],
+    "demo": false
+  },
+  {
+    "id": "mail.send",
+    "domain": "mail",
+    "definition": "Confier le message composé au service de distribution.",
+    "preferred": "Inviar",
+    "variants": [],
+    "partOfSpeech": "verb",
+    "equivalents": {
+      "fr": [
+        "Envoyer"
+      ],
+      "en": [
+        "Send"
+      ]
+    },
+    "context": "Bouton de la fenêtre de rédaction.",
+    "examples": [],
+    "attestations": [
+      {
+        "sourceId": "evolution",
+        "locator": "msgid \"Send\"",
+        "form": "Inviar",
+        "sense": "[exact] Envoi depuis le compositeur."
+      },
+      {
+        "sourceId": "syphon",
+        "locator": "label-send",
+        "form": "Inviar",
+        "sense": "[voisin] Envoi en messagerie instantanée."
+      },
+      {
+        "sourceId": "occ-en",
+        "locator": "L10949 · send",
+        "form": "inviar",
+        "sense": "[général] Expédier en général."
+      }
+    ],
+    "rationale": "Inviar relie le courrier au dialogue mobile. Le statut envoyé ne prouve pas la réception. Réserver Transmisser au renvoi d’un contenu reçu.",
+    "origin": "attested",
+    "status": "pending",
+    "revisions": [
+      {
+        "date": "2026-12-31",
+        "note": "Étude pilote, à soumettre à relecture."
+      }
+    ],
+    "related": [
+      "mail.message",
+      "mail.forward",
+      "mail.draft"
+    ],
+    "discouraged": [],
+    "demo": false
+  },
+  {
+    "id": "mail.reply",
+    "domain": "mail",
+    "definition": "Créer une réponse reliée au message reçu et destinée à son interlocuteur.",
+    "preferred": "Responder",
+    "variants": [],
+    "partOfSpeech": "verb",
+    "equivalents": {
+      "fr": [
+        "Répondre"
+      ],
+      "en": [
+        "Reply"
+      ]
+    },
+    "context": "Commande du lecteur de messages.",
+    "examples": [],
+    "attestations": [
+      {
+        "sourceId": "evolution",
+        "locator": "msgid \"Reply\"",
+        "form": "Responder",
+        "sense": "[exact] Réponse du lecteur de courrier."
+      },
+      {
+        "sourceId": "occ-en",
+        "locator": "L10315 · reply",
+        "form": "responder",
+        "sense": "[général] Verbe général."
+      }
+    ],
+    "rationale": "Responder est compatible avec l’usage courant et la commande. Vérifier la cible effective lorsque le message fixe une adresse de réponse spéciale.",
+    "origin": "attested",
+    "status": "pending",
+    "revisions": [
+      {
+        "date": "2026-12-31",
+        "note": "Étude pilote, à soumettre à relecture."
+      }
+    ],
+    "related": [
+      "mail.send",
+      "mail.forward"
+    ],
+    "discouraged": [],
+    "demo": false
+  },
+  {
+    "id": "mail.forward",
+    "domain": "mail",
+    "definition": "Préparer la transmission du message reçu à un nouveau destinataire.",
+    "preferred": "Transmisser",
+    "variants": [],
+    "partOfSpeech": "verb",
+    "equivalents": {
+      "fr": [
+        "Transférer"
+      ],
+      "en": [
+        "Forward"
+      ]
+    },
+    "context": "Commande du lecteur, distincte de la navigation.",
+    "examples": [],
+    "attestations": [
+      {
+        "sourceId": "evolution",
+        "locator": "msgid \"Forward\"",
+        "form": "Transmisser",
+        "sense": "[exact] Transfert du courriel reçu."
+      },
+      {
+        "sourceId": "epiphany",
+        "locator": "msgid \"_Forward\"",
+        "form": "Avan",
+        "sense": "[voisin] Page suivante du navigateur."
+      },
+      {
+        "sourceId": "occ-en",
+        "locator": "L4716 · forward",
+        "form": "transmisser",
+        "sense": "[général] Sens verbal général."
+      }
+    ],
+    "rationale": "Le client de courrier confirme une acception de forward. Avan commande le sens de navigation. Tester la gestion des pièces jointes selon le mode de transfert.",
+    "origin": "attested",
+    "status": "pending",
+    "revisions": [
+      {
+        "date": "2026-12-31",
+        "note": "Étude pilote, à soumettre à relecture."
+      }
+    ],
+    "related": [
+      "mail.send",
+      "mail.reply",
+      "mail.attachment"
+    ],
+    "discouraged": [],
+    "demo": false
+  },
+  {
+    "id": "mail.draft",
+    "domain": "mail",
+    "definition": "Version modifiable et non envoyée d’un courriel.",
+    "preferred": "Esquisse",
+    "variants": [],
+    "partOfSpeech": "noun",
+    "equivalents": {
+      "fr": [
+        "Brouillon"
+      ],
+      "en": [
+        "Draft"
+      ]
+    },
+    "context": "Classement et enregistrement avant envoi.",
+    "examples": [],
+    "attestations": [
+      {
+        "sourceId": "evolution",
+        "locator": "msgid \"Save as draft\"",
+        "form": "esquisse",
+        "sense": "[exact] Objet enregistré sans envoi."
+      },
+      {
+        "sourceId": "evolution",
+        "locator": "msgid \"Drafts\"",
+        "form": "Esquisses",
+        "sense": "[exact] Dossier du courrier."
+      },
+      {
+        "sourceId": "occ-en",
+        "locator": "L3575 · draft",
+        "form": "esquisse",
+        "sense": "[général] Ébauche littéraire."
+      }
+    ],
+    "rationale": "L’objet est attesté dans la commande de composition et le nom du dossier au pluriel. Écarter les autres sens de draft, dont le statut de calendrier.",
+    "origin": "attested",
+    "status": "pending",
+    "revisions": [
+      {
+        "date": "2026-12-31",
+        "note": "Étude pilote, à soumettre à relecture."
+      }
+    ],
+    "related": [
+      "mail.send",
+      "file.save"
+    ],
+    "discouraged": [],
+    "demo": false
   }
 ]

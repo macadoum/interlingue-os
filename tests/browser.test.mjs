@@ -4,7 +4,8 @@ import { chromium } from 'playwright-core'
 import { load } from '../scripts/data.mjs'
 
 test('Elm charge le lexique local et change de concept au clavier', async t => {
-  const { entries, catalog } = load()
+  const { entries: all, catalog } = load()
+  const entries = all.filter(entry => entry.demo)
   const browser = await chromium.launch()
   t.after(() => browser.close())
   const page = await browser.newPage({ offline: true })

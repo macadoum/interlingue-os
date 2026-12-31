@@ -1,5 +1,11 @@
 # Décisions durables
 
+## Phase 02 · 31 décembre 2026
+
+- **Preuve et statut.** Conserver le schéma des concepts. Indiquer la portée de chaque observation dans `sense` et la justification du choix dans `rationale`. Un candidat obligatoire dans le JSON peut rester ouvert et exclu de la démonstration.
+- **Provenance.** Étendre les quatre champs historiques du registre par des métadonnées de consultation. Figer les URL de fichiers dans les dépôts sources. Conserver les textes tiers à part, avec contrôle d’empreinte au lieu de les republier.
+- **Recherche.** La lecture directe suffit au volume du pilote. `csv-parse` et `gettext-parser` (MIT, versions verrouillées) gèrent guillemets, entrées multilignes, contextes et pluriels sous Node 22. Ces outils de développement ne participent ni à la compilation Elm ni à l’exécution publique.
+
 ## Phase 01 · 2026-12-30
 
 - **Autonomie.** Dépôt public distinct, sans dépendance de construction à Cosmoglottism. Les concepts, sources et messages sont séparés afin de permettre la réutilisation hors du bureau.

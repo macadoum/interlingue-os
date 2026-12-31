@@ -24,7 +24,7 @@ Pour consulter les données seules, ouvrir [entries.json](lexicon/entries.json).
 ## Repères
 
 - [Vision](docs/VISION.md) · [Avancement](docs/PROGRESS.md) · [Feuille de route](docs/ROADMAP.md)
-- [Terminologie](docs/TERMINOLOGY.md) · [Sources](docs/SOURCES.md) · [Contribution](CONTRIBUTING.md)
+- [Terminologie](docs/TERMINOLOGY.md) · [Sources et recherche locale](docs/SOURCES.md) · [Localisation](docs/LOCALIZATION.md) · [Contribution](CONTRIBUTING.md)
 - [Architecture](docs/ARCHITECTURE.md) · [Ergonomie](docs/DESIGN.md) · [Décisions](docs/DECISIONS.md) · [Tests](docs/TESTING.md)
 - [Historique](CHANGELOG.md) · [Instructions pour les agents](AGENTS.md)
 

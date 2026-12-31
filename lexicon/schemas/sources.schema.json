@@ -1,15 +1,39 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "type": "array",
+  "definitions": {
+    "text": { "type": "string", "pattern": "\\S" }
+  },
   "items": {
     "type": "object",
     "additionalProperties": false,
     "required": ["id", "reference", "rights", "usage"],
+    "dependencies": {
+      "url": ["author", "period", "type", "languages", "format", "access", "quality",
+        "interest", "automation", "download", "consulted"],
+      "sha256": ["url"]
+    },
     "properties": {
       "id": { "type": "string", "pattern": "^[a-z][a-z0-9_-]*$" },
-      "reference": { "type": "string", "pattern": "\\S" },
-      "rights": { "type": "string", "pattern": "\\S" },
-      "usage": { "enum": ["reference_only", "redistributable"] }
+      "reference": { "$ref": "#/definitions/text" },
+      "rights": { "$ref": "#/definitions/text" },
+      "usage": { "enum": ["reference_only", "redistributable"] },
+      "author": { "$ref": "#/definitions/text" },
+      "period": { "$ref": "#/definitions/text" },
+      "url": { "type": "string", "format": "uri", "pattern": "^https?://" },
+      "type": { "enum": ["reference", "historical", "modern", "localization", "community", "collaborative"] },
+      "languages": {
+        "type": "array", "uniqueItems": true, "contains": { "const": "ie" },
+        "items": { "type": "string", "pattern": "^[a-z]{2,3}$", "not": { "const": "ia" } }
+      },
+      "format": { "$ref": "#/definitions/text" },
+      "access": { "$ref": "#/definitions/text" },
+      "quality": { "$ref": "#/definitions/text" },
+      "interest": { "$ref": "#/definitions/text" },
+      "automation": { "$ref": "#/definitions/text" },
+      "download": { "type": "boolean" },
+      "consulted": { "type": "string", "format": "date" },
+      "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
     }
   }
 }
