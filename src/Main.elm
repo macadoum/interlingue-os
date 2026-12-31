@@ -13,8 +13,10 @@ import Html.Keyed as Keyed
 import Json.Decode as D
 import Json.Encode as E
 import Lexicon exposing (Entry)
+import Sheet
 import Task
 import Time
+import Writer
 
 
 port sound : ( String, Int, Int ) -> Cmd msg
@@ -1850,6 +1852,15 @@ extraView k m =
         "bin" ->
             binView m
 
+        "web" ->
+            webView m
+
+        "writer" ->
+            writerView m
+
+        "sheet" ->
+            sheetView m
+
         "panel" ->
             panelView m
 
@@ -2292,3 +2303,680 @@ panelView m =
                     [ p [] [ labelText m "privacyInfo" ], check m "historyOpt" (setting "historyOpt" m /= "0") (\b -> config [ ( "historyOpt", flag b ) ]), act m "clear" (saveData [ ( "history", "" ) ] >> notify "changed") ]
     in
     box "layout" [ shell (List.map tab categories) (h2 [] [ labelText m section ] :: content), box "status" [ labelText m "sim" ] ]
+
+
+
+-- Offline web. Each tab owns its back and forward lists.
+
+
+newTab home private =
+    pack (Dict.fromList [ ( "url", home ), ( "private", flag private ) ])
+
+
+tabs m =
+    case unpackList (tmp "tabs" m) of
+        [] ->
+            [ newTab (opt "home" "portal" m) False ]
+
+        xs ->
+            xs
+
+
+currentTab m =
+    unpack (at (int (tmp "tab" m)) (tabs m))
+
+
+siteUrl s =
+    "ie://" ++ s ++ ".ie"
+
+
+switchTab i xs m =
+    put [ ( "tab", num i ), ( "tabs", packList xs ), ( "address", "" ), ( "webPane", "" ) ] m
+
+
+navigate action value m =
+    let
+        tab =
+            currentTab m
+
+        old =
+            get "url" tab
+
+        back =
+            unpackList (get "back" tab)
+
+        forward =
+            unpackList (get "forward" tab)
+
+        clean =
+            String.trim value |> String.replace "ie://" "" |> String.replace ".ie" ""
+
+        ( url, prev, nxt ) =
+            case action of
+                "back" ->
+                    ( at 0 back, List.drop 1 back, old :: forward )
+
+                "next" ->
+                    ( at 0 forward, old :: back, List.drop 1 forward )
+
+                "reload" ->
+                    ( old, back, forward )
+
+                _ ->
+                    ( clean, old :: back, [] )
+
+        i =
+            int (tmp "tab" m)
+
+        updated =
+            set [ ( "url", url ), ( "back", packList prev ), ( "forward", packList nxt ) ] tab
+
+        r =
+            switchTab i (replaceAt i (pack updated) (tabs m)) m
+    in
+    if url == "" then
+        m
+
+    else if action == "reload" then
+        notify "browser.reload" r
+
+    else if get "private" tab == "1" || setting "historyOpt" m == "0" || setting "network" m == "offline" then
+        r
+
+    else
+        saveData [ ( "history", packList (List.take 60 (url :: unpackList (setting "history" m))) ) ] r
+
+
+addFile name raw m =
+    let
+        fs =
+            m.profile.files
+
+        folder =
+            m.folder
+
+        dest =
+            if folder == 0 || F.get folder fs /= Nothing then
+                folder
+
+            else
+                0
+
+        final =
+            if F.named dest name fs == Nothing then
+                name
+
+            else
+                F.unique dest name fs 2
+
+        f =
+            File (F.next fs) dest final (Just raw)
+    in
+    setFiles (f :: fs) { m | selected = f.id } |> record Created |> notify "saved"
+
+
+download m =
+    let
+        r =
+            addFile (t m "book" ++ ".txt") (t m "storyDoc") m
+
+        ids =
+            num r.selected :: unpackList (setting "downloads" r)
+    in
+    saveData [ ( "downloads", packList ids ) ] r |> record Downloaded |> put [ ( "webPane", "downloads" ) ]
+
+
+webView m =
+    let
+        sites =
+            String.words "portal library lex shop"
+
+        tab =
+            currentTab m
+
+        url =
+            get "url" tab
+
+        private =
+            get "private" tab == "1"
+
+        index =
+            int (tmp "tab" m)
+
+        xs =
+            tabs m
+
+        go s =
+            navigate "go" s
+
+        pane =
+            tmp "webPane" m
+
+        item i raw =
+            let
+                data =
+                    unpack raw
+
+                rest =
+                    without i xs
+            in
+            line
+                [ pickButton
+                    ((if get "private" data == "1" then
+                        "◉ "
+
+                      else
+                        ""
+                     )
+                        ++ t m (get "url" data)
+                    )
+                    (i == index)
+                    (Run (switchTab i xs))
+                , btn m
+                    "file.close"
+                    (Run
+                        (switchTab
+                            (max 0
+                                (min (List.length rest - 1)
+                                    (if i < index then
+                                        index - 1
+
+                                     else
+                                        index
+                                    )
+                                )
+                            )
+                            rest
+                        )
+                    )
+                    []
+                    [ text "×" ]
+                ]
+
+        openTab b =
+            switchTab (List.length xs) (xs ++ [ newTab (opt "home" "portal" m) b ])
+
+        nav k glyph msg enabled =
+            btn m k msg [ A.type_ "button", A.disabled (not enabled) ] [ text glyph ]
+
+        bookmarks =
+            unpackList (setting "marks" m)
+
+        marked =
+            List.member url bookmarks
+
+        mark =
+            saveData
+                [ ( "marks"
+                  , packList
+                        (if marked then
+                            List.filter ((/=) url) bookmarks
+
+                         else
+                            url :: bookmarks
+                        )
+                  )
+                ]
+
+        menu k =
+            pickButton (t m k)
+                (k == pane)
+                (Run
+                    (put
+                        [ ( "webPane"
+                          , if k == pane then
+                                ""
+
+                            else
+                                k
+                          )
+                        ]
+                    )
+                )
+
+        address =
+            tmpDef "address"
+                (if List.member url sites then
+                    siteUrl url
+
+                 else
+                    url
+                )
+                m
+
+        goto =
+            navigate "go" address
+
+        site k =
+            button [ H.onClick (Run (go k)), A.class "item" ]
+                [ icon
+                    (if k == "lex" then
+                        "lex"
+
+                     else
+                        "web"
+                    )
+                , text (t m k ++ "   ·   " ++ siteUrl k)
+                ]
+
+        doc f =
+            card [ strong [] [ text (path m f.id) ], line [ act m "writer" (openFor "writer" f), act m "reader" (openFor "reader" f), act m "files" (\r -> launch Files { r | folder = f.parent, selected = f.id }) ] ]
+
+        contents =
+            case pane of
+                "browser.history" ->
+                    List.map site (unpackList (setting "history" m))
+
+                "browser.bookmark" ->
+                    List.map site bookmarks
+
+                "downloads" ->
+                    List.map doc (List.filterMap (\s -> F.get (int s) m.profile.files) (unpackList (setting "downloads" m)))
+
+                "settings.settings" ->
+                    [ choiceOf m "home" (List.map (\k -> ( k, t m k )) sites) (opt "home" "portal" m) (\v -> config [ ( "home", v ) ]), check m "historyOpt" (setting "historyOpt" m /= "0") (\b -> config [ ( "historyOpt", flag b ) ]), act m "clear" (saveData [ ( "history", "" ) ] >> notify "changed") ]
+
+                _ ->
+                    if setting "network" m == "offline" then
+                        [ p [] [ labelText m "noConnection" ], act m "network" (put [ ( "panel", "network" ) ] >> launch (Extra "panel")) ]
+
+                    else
+                        case url of
+                            "portal" ->
+                                [ h2 [] [ labelText m "news" ], p [] [ labelText m "story" ], act m "library" (go "library") ]
+
+                            "library" ->
+                                [ h2 [] [ labelText m "book" ], p [] [ text (String.left 120 (t m "storyDoc") ++ "…") ], act m "browser.download" download ]
+
+                            "shop" ->
+                                [ h2 [] [ labelText m "shops" ], line [ icon "notes", text "2 €", act m "purchase" (put [ ( "cart", num (1 + int (tmp "cart" m)) ) ]) ], card [ text (t m "cart" ++ " · " ++ num (int (tmp "cart" m) * 2) ++ " €"), act m "clear" (put [ ( "cart", "0" ) ]) ] ]
+
+                            "lex" ->
+                                [ entry m "browser.search", cmd m "lex" (Run (change (Query (tmp "browser.search" m)) >> launch Lex)) ] ++ List.map (\e -> card [ strong [] [ text e.ie ], text (" · " ++ e.fr ++ " / " ++ e.en ++ " · " ++ t m "provisional") ]) (List.take 12 (List.filter (Lexicon.matches (tmp "browser.search" m)) m.terms))
+
+                            _ ->
+                                let
+                                    matches =
+                                        List.filter
+                                            (\k ->
+                                                String.contains (String.toLower url)
+                                                    (String.toLower
+                                                        (t m k ++ " "
+                                                            ++ t m
+                                                                (if k == "library" then
+                                                                    "storyDoc"
+
+                                                                 else
+                                                                    k
+                                                                )
+                                                        )
+                                                    )
+                                            )
+                                            sites
+                                in
+                                [ labelText m "browser.search" ]
+                                    ++ (if List.isEmpty matches then
+                                            [ labelText m "noPage" ]
+
+                                        else
+                                            List.map site matches
+                                       )
+    in
+    box "layout"
+        [ bar (List.indexedMap item xs ++ [ act m "browser.new_tab" (openTab False), act m "privateTab" (openTab True) ])
+        , Html.form [ A.class "address", H.onSubmit (Run goto) ]
+            [ nav "back" "←" (Run (navigate "back" "")) (get "back" tab /= "" && get "back" tab /= "[]")
+            , nav "next" "→" (Run (navigate "next" "")) (get "forward" tab /= "" && get "forward" tab /= "[]")
+            , nav "browser.reload" "↻" (Run (navigate "reload" "")) True
+            , nav "home" "⌂" (Run (go (opt "home" "portal" m))) True
+            , input [ A.value address, A.placeholder (t m "browser.address_bar"), H.onInput (\v -> Run (put [ ( "address", v ) ])) ] []
+            , button [ A.type_ "submit" ] [ labelText m "go" ]
+            , nav "browser.bookmark"
+                (if marked then
+                    "★"
+
+                 else
+                    "☆"
+                )
+                (Run mark)
+                True
+            ]
+        , bar (List.map menu [ "browser.history", "browser.bookmark", "downloads", "settings.settings" ])
+        , shell (List.map site sites)
+            ([ h2 []
+                [ labelText m
+                    (if pane /= "" then
+                        pane
+
+                     else if List.member url sites then
+                        url
+
+                     else
+                        "browser.search"
+                    )
+                ]
+             ]
+                ++ (if List.isEmpty contents then
+                        [ labelText m "none" ]
+
+                    else
+                        contents
+                   )
+            )
+        , box "status"
+            [ labelText m
+                (if private then
+                    "privateInfo"
+
+                 else
+                    "sim"
+                )
+            ]
+        ]
+
+
+selection m =
+    let
+        parts =
+            String.split ":" (tmp "selection" m)
+    in
+    ( int (at 0 parts), int (at 1 parts) )
+
+
+captureSelection event =
+    H.on event (D.map2 (\a b -> Run (put [ ( "selection", num a ++ ":" ++ num b ) ])) (D.at [ "target", "selectionStart" ] D.int) (D.at [ "target", "selectionEnd" ] D.int))
+
+
+writerView m =
+    let
+        doc =
+            docFields "writer" m
+
+        body =
+            get "body" doc
+
+        ( a, b ) =
+            selection m
+
+        current =
+            pack doc
+
+        history k =
+            unpackList (tmp k m)
+
+        push k =
+            packList (List.take 35 (current :: history k))
+
+        commit data r =
+            editDoc "writer" data r |> put [ ( "undo", push "undo" ), ( "redo", "" ), ( "selection", "" ) ]
+
+        travel k target =
+            case history k of
+                [] ->
+                    m
+
+                raw :: xs ->
+                    editDoc "writer" (unpack raw) m |> put [ ( k, packList xs ), ( target, push target ), ( "selection", "" ) ]
+
+        fmt k v =
+            commit (Writer.format ( a, b ) k v doc) >> put [ ( "selection", tmp "selection" m ) ]
+
+        toggle k =
+            pickButton (t m k) (get k doc == "1") (Run (fmt k (flag (get k doc /= "1"))))
+
+        choose k values =
+            select [ A.title (t m k), H.onInput (\v -> Run (fmt k v)) ] (List.map (\v -> option [ A.selected (v == fallback (at 0 values) (get k doc)), A.value v ] [ labelText m v ]) values)
+
+        copy cut r =
+            if a == b then
+                notify "bad" r
+
+            else
+                (if cut then
+                    commit (Writer.splice a b "" doc) r
+
+                 else
+                    r
+                )
+                    |> put [ ( "clipboard", String.slice a b body ) ]
+                    |> notify "edit.copy"
+
+        needle =
+            tmp "find" m
+
+        findFrom i =
+            String.indexes needle body |> List.filter (\x -> x >= i) |> List.head
+
+        match =
+            case findFrom b of
+                Just i ->
+                    Just i
+
+                Nothing ->
+                    findFrom 0
+
+        search replace r =
+            if needle == "" then
+                r
+
+            else
+                case
+                    if String.slice a b body == needle && replace then
+                        Just a
+
+                    else
+                        match
+                of
+                    Nothing ->
+                        notify "none" r
+
+                    Just i ->
+                        if replace then
+                            commit (Writer.splice i (i + String.length needle) (tmp "replaceText" r) doc) r
+
+                        else
+                            put [ ( "selection", num i ++ ":" ++ num (i + String.length needle) ) ] r
+
+        preview =
+            tmp "preview" m == "1"
+
+        formatRow =
+            bar ([ choose "font" [ "Georgia", "Arial", "Consolas", "Verdana" ], choose "fontSize" [ "18", "12", "14", "16", "20", "24", "32", "40" ], input [ A.type_ "color", A.value (fallback "#142642" (get "ink" doc)), H.onInput (\v -> Run (fmt "ink" v)) ] [] ] ++ List.map toggle [ "bold", "italic", "underline", "list" ] ++ [ choose "align" [ "left", "center", "right" ] ])
+
+        editorArea =
+            textarea [ A.value body, A.attribute "aria-label" (t m "text"), captureSelection "select", captureSelection "keyup", captureSelection "mouseup", A.property "selectionStart" (E.int a), A.property "selectionEnd" (E.int b), H.onInput (\s -> Run (commit (Writer.revise s doc))) ] []
+    in
+    box "layout"
+        ([ docBar "writer" m, bar [ act m "preview" (put [ ( "preview", flag (not preview) ) ]), act m "file.print" (put [ ( "preview", "1" ) ] >> notify "printed"), act m "edit.undo" (always (travel "undo" "redo")), act m "edit.redo" (always (travel "redo" "undo")), act m "edit.copy" (copy False), act m "edit.cut" (copy True), act m "edit.paste" (commit (Writer.splice a b (tmp "clipboard" m) doc)) ] ]
+            ++ (if preview then
+                    []
+
+                else
+                    [ formatRow, bar [ field (t m "browser.search") needle (\v -> put [ ( "find", v ) ]), act m "browser.search" (search False), entry m "replaceText", act m "replaceText" (search True) ] ]
+               )
+            ++ [ div [ A.class "workpage" ]
+                    [ if preview then
+                        blank
+
+                      else
+                        editorArea
+                    , Writer.render doc
+                    ]
+               , box "status"
+                    [ labelText m
+                        (if preview then
+                            "printHint"
+
+                         else
+                            "selectHint"
+                        )
+                    ]
+               ]
+        )
+
+
+sheetView m =
+    let
+        doc =
+            docFields "sheet" m
+
+        active =
+            tmpDef "active" "A1" m
+
+        ( x, y ) =
+            Sheet.coords active
+
+        rows =
+            List.range 0 (Sheet.dimension "rows" doc - 1)
+
+        cols =
+            List.range 0 (Sheet.dimension "cols" doc - 1)
+
+        updateCell k v r =
+            let
+                data =
+                    Dict.insert k v doc
+
+                result =
+                    editDoc "sheet" data r
+            in
+            if String.startsWith "=" v && Sheet.evaluate data k /= "#ERR" then
+                record Calculated result
+
+            else
+                result
+
+        move axis delta =
+            editDoc "sheet"
+                (Sheet.shift axis
+                    (if axis == "cols" then
+                        x
+
+                     else
+                        y
+                    )
+                    delta
+                    doc
+                )
+                >> put [ ( "active", "A1" ) ]
+
+        cell j i =
+            let
+                ref =
+                    Sheet.address i j
+
+                current =
+                    ref == active
+
+                selectCell =
+                    Run (put [ ( "active", ref ) ])
+            in
+            td [ A.classList [ ( "active", current ) ] ]
+                [ input
+                    [ A.attribute "aria-label" ref
+                    , A.value
+                        (if current then
+                            get ref doc
+
+                         else
+                            Sheet.evaluate doc ref
+                        )
+                    , A.style "font-weight"
+                        (if get (ref ++ ":bold") doc == "1" then
+                            "bold"
+
+                         else
+                            "normal"
+                        )
+                    , A.style "color" (fallback "#142642" (get (ref ++ ":color") doc))
+                    , H.onFocus selectCell
+                    , H.onInput (\v -> Run (updateCell ref v))
+                    , H.on "keydown"
+                        (D.map
+                            (\k ->
+                                if k == "Enter" then
+                                    Run (put [ ( "active", Sheet.address i (modBy (List.length rows) (j + 1)) ) ])
+
+                                else
+                                    Noop
+                            )
+                            (D.field "key" D.string)
+                        )
+                    ]
+                    []
+                ]
+
+        row j =
+            tr [] (th [] [ text (num (j + 1)) ] :: List.map (cell j) cols)
+
+        tool k axis delta =
+            button
+                [ H.onClick (Run (move axis delta))
+                , A.title
+                    (t m
+                        (if delta == 1 then
+                            "insert"
+
+                         else
+                            "file.delete"
+                        )
+                    )
+                ]
+                [ text
+                    (t m k
+                        ++ (if delta == 1 then
+                                " +"
+
+                            else
+                                " −"
+                           )
+                    )
+                ]
+
+        aggregate fn =
+            if y == 0 then
+                notify "bad"
+
+            else
+                updateCell active ("=" ++ fn ++ "(" ++ Sheet.address x 0 ++ ":" ++ Sheet.address x (y - 1) ++ ")")
+
+        bold =
+            active ++ ":bold"
+
+        graph =
+            tmp "chart" m == "1"
+
+        dataRows =
+            List.filterMap
+                (\j ->
+                    let
+                        ref =
+                            Sheet.address x j
+                    in
+                    String.toFloat (Sheet.evaluate doc ref) |> Maybe.map (Tuple.pair ref)
+                )
+                rows
+
+        peak =
+            Maybe.withDefault 1 (List.maximum (List.map (abs << Tuple.second) dataRows))
+
+        plot ( ref, v ) =
+            line [ text ref, div [ A.class "plot", A.style "width" (String.fromFloat (abs v * 70 / max 0.000001 peak) ++ "%") ] [], text (String.fromFloat v) ]
+    in
+    box "layout"
+        [ docBar "sheet" m
+        , bar [ tool "row" "rows" 1, tool "row" "rows" -1, tool "column" "cols" 1, tool "column" "cols" -1, pickButton (t m "bold") (get bold doc == "1") (Run (updateCell bold (flag (get bold doc /= "1")))), input [ A.type_ "color", A.value (fallback "#142642" (get (active ++ ":color") doc)), H.onInput (\v -> Run (updateCell (active ++ ":color") v)) ] [], act m "sum" (aggregate "SUMMA"), act m "avg" (aggregate "MEDIE"), act m "chart" (put [ ( "chart", flag (not graph) ) ]) ]
+        , box "address" [ strong [] [ text active ], field (t m "formula") (get active doc) (updateCell active), output [] [ text (Sheet.evaluate doc active) ] ]
+        , if graph then
+            pageBody
+                (if List.isEmpty dataRows then
+                    [ labelText m "none" ]
+
+                 else
+                    List.map plot dataRows
+                )
+
+          else
+            box "grid" [ table [] [ thead [] [ tr [] (th [] [] :: List.map (\i -> th [] [ text (String.left 1 (Sheet.address i 0)) ]) cols) ], tbody [] (List.map row rows) ] ]
+        , box "status" [ labelText m "formulaHint" ]
+        ]

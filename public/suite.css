@@ -27,3 +27,9 @@
 .keypad{display:flex;flex-wrap:wrap;justify-content:center;gap:2px}.keypad button{padding:6px;min-width:8%;background:linear-gradient(#fff,#dadbe2);border:1px solid #abb}
 @container(max-width:520px){.suite .side{width:100%;height:auto;max-height:105px;border-bottom:1px solid #a2b3d5}.side button{width:auto;display:inline-flex}.suite .split{flex-direction:column}.suite .toolbar{max-height:108px;overflow:auto}}
 @media(max-width:650px){.shortcuts button{width:95px}.shortcuts{max-width:202px}.programs button{font-size:12px}.programs .glyph,.programs img{width:23px;height:23px;font-size:15px}.tasks{overflow:auto}.tasks button{min-width:27px}}
+.web .toolbar .line{margin:0}.web .side .item{font-size:13px}.web .address input{flex:1}
+.workpage{display:flex;gap:12px;padding:12px;background:#a1aec4;overflow:auto;flex:1;min-height:110px}
+.workpage textarea,.paperDoc{width:0;flex:1;padding:20px;line-height:1.55;border:none;background:white;box-shadow:1px 3px 4px #12294966;overflow:auto;user-select:text;white-space:pre-wrap;overflow-wrap:anywhere}
+.workpage textarea{font:16px/1.6 Georgia}.writer .toolbar input{max-width:145px}.writer input[type=color],.sheet input[type=color]{padding:1px;width:32px}
+.grid{flex:1;overflow:auto;background:white}.plot{height:20px;background:linear-gradient(#69baff,#1265c6);border-radius:1px}.sheet output{padding:3px 8px;max-width:30%;overflow:auto}
+@container(max-width:500px){.workpage{flex-direction:column}.workpage textarea,.paperDoc{width:100%;min-height:130px}}
