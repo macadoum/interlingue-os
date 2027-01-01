@@ -15,6 +15,12 @@ Le champ facultatif data du profil v1 contient préférences et collections loca
 
 Learn.elm définit les gains, missions et exercices. Main.elm relie les événements aux changements de profil. Le bureau et dictionary.html partagent la vue lexicale Elm. Le portail utilise une clé locale distincte. bridge.js isole les interactions explicites avec les fichiers, le presse-papiers et le formulaire GitHub. reference.mjs produit les exports et une version liée aux données. offline.mjs génère le service worker après compilation. Les profils ne font jamais partie des ressources du cache statique.
 
+Learn.elm définit les exercices pratiques et les succès. L’application cible déclenche la validation du seul exercice lancé. La consigne en cours reste temporaire. Le profil conserve les gains et le dernier jour récompensé. Les nouvelles chaînes figurent dans locales/activities.ie.json.
+
+Sites.elm décrit le réseau simulé et les routes locales ie://. Les visites acceptent les anciennes chaînes simples et les nouveaux enregistrements horodatés. Les exemples initiaux apparaissent uniquement en l’absence de clé history. Un historique vidé est enregistré comme liste vide. Le mode privé garde la navigation dans les onglets temporaires. Avec l’effacement à la fermeture, l’historique reste en mémoire et sort vide dans les sauvegardes et exports.
+
+Console.elm résout les chemins sur les fichiers virtuels. Il partage la liste des commandes avec l’aide et la complétion. Les sorties et les 60 dernières saisies restent en mémoire. Aucun processus externe ne peut être lancé.
+
 Writer.elm calcule les plages et les styles à partir du format IEOS/2. Le composant ie-paper de public/writer.js restitue les plages en nœuds texte et synchronise la sélection native en unités UTF-16. Les exemples du laboratoire proviennent du champ sample des fiches de lexicon/suite.json. Le champ context conserve la phrase d’usage en ie et definition la définition française.
 
 Les classeurs .ies conservent les clés de la première feuille. Le champ facultatif `_sheets` contient les autres feuilles sérialisées. Les formules se réfèrent à la feuille active et les 25 derniers états d’annulation sont conservés jusqu’au changement de feuille.

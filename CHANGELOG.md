@@ -1,5 +1,9 @@
 # Historique
 
+## Missions quotidiennes, navigateur et terminal
+
+Sept exercices en situation, mission du jour facultative et quatre succès. Cinq nouveaux sites fictifs illustrés dans Navigator, avec gestion des marque-pages, historique d’exemple et réglages de confidentialité. Terminal dispose de seize commandes, d’une aide interactive et de la complétion.
+
 ## Atelier de dessin et échecs
 
 Douze outils illustrés avec infobulles, palette de 28 couleurs, zoom et export PNG. Chac propose deux niveaux de jeu contre l’ordinateur, avec aide, annulation et reprise de partie. Les 100 nouvelles fiches contextualisées portent le total à 574 concepts provisoires.

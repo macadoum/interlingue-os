@@ -241,3 +241,43 @@ question kind lang ui terms e =
                 |> List.take 3
     in
     { prompt = prompt, solution = label e, options = List.sortBy (String.reverse >> sortKey) (label e :: others) }
+
+
+
+-- Practical exercises are opt-in. The same seven prompts rotate by UTC day.
+
+
+practicals =
+    [ ( "shapes", "paint" ), ( "sum", "sheet" ), ( "echo", "terminal" ), ( "weather", "web" ), ( "bold", "writer" ), ( "train", "web" ), ( "knight", "chess" ) ]
+
+
+daily day =
+    List.drop (modBy (List.length practicals) day) practicals |> List.head |> Maybe.withDefault ( "shapes", "paint" )
+
+
+practiced k d =
+    Dict.member ("earned.task." ++ k) d
+
+
+dayDone day d =
+    get "lastDaily" d == num day
+
+
+finishTask day k d =
+    let
+        next =
+            award ("task." ++ k) 10 d
+    in
+    if k == Tuple.first (daily day) && day > int (get "lastDaily" d) then
+        set [ ( "lastDaily", num day ), ( "xp", num (xp next + 15) ) ] next
+
+    else
+        next
+
+
+badges d =
+    [ ( "artist", get "paintSaved" d == "1" )
+    , ( "strategist", get "chessWon" d == "1" )
+    , ( "collector", Dict.keys d |> List.filter (String.startsWith "earned.term.") |> List.length |> (\n -> n >= 100) )
+    , ( "handsOn", List.filter (\( k, _ ) -> practiced k d) practicals |> List.length |> (\n -> n >= 3) )
+    ]

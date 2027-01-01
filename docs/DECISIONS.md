@@ -1,5 +1,9 @@
 # Décisions durables
 
+## Étape 04 · Exercices pratiques
+
+Une rotation de sept consignes suit le jour UTC déjà employé pour les révisions. Une première réussite par exercice rapporte 10 XP. Le bonus quotidien de 15 XP dépend du dernier jour récompensé. Les reprises restent libres, sans série obligatoire. Les dix missions historiques conservent leurs identifiants et leurs gains.
+
 ## Étape 04 · Dessin et échecs
 
 Le dessin reste éditable dans le format .iep. Réserver le format PNG à une copie aplatie que le navigateur crée sur demande. Garder les règles et la recherche des coups dans Elm pour jouer sans service tiers, y compris hors connexion.

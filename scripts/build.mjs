@@ -21,7 +21,7 @@ for (const item of read('lexicon/suite.json')) {
   ui[key]=ie
   terms.push(item)
 }
-for (const [k,v] of Object.entries(read('locales/suite.ie.json'))) {
+for (const file of ['locales/suite.ie.json','locales/activities.ie.json']) for (const [k,v] of Object.entries(read(file))) {
   if(k in ui || !v) throw Error(k)
   ui[k]=v
 }

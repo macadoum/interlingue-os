@@ -3,6 +3,7 @@
 **Branche `etape-04-finalisation` issue de `4d9f28f`. [Version d’essai publique](https://interlingue-os.netlify.app/) indépendante de Cosmoglottism.**
 
 - [Lancement et exports](../README.md) · [Bureau](http://127.0.0.1:8071/) · [Dictionnaire](http://127.0.0.1:8071/dictionary.html). Academie regroupe les missions automatiques, exercices, assistance et profil. Aucun compte requis.
+- Sept exercices en situation, une mission du jour et quatre succès. Navigator propose neuf sites simulés, des favoris modifiables, un historique d’exemple et des options de confidentialité. Terminal propose seize commandes documentées dans l’aide.
 - Feuille éditable, menus, infobulles, styles et alignement par paragraphe. Même format IEOS/2. Le tableur propose des feuilles, une barre de formules, des outils de mise en forme et un budget d’exemple. Liber celluls est jouable avec reprise locale. Le lecteur ouvre les vidéos choisies sur l’appareil.
 - Atelier de dessin propose douze outils avec infobulles, la palette, le zoom et une copie PNG. Chac permet de jouer avec les deux couleurs contre le programme local.
 - Laboratoria donne accès à 300 exemples dans trente domaines. Pour les 100 derniers concepts, 34 renvois aux sources figées du cache, sans validation automatique.

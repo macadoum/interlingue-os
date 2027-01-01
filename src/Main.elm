@@ -5,6 +5,7 @@ import Browser.Dom
 import Browser.Events as Events
 import Calc
 import Chess
+import Console
 import Data exposing (Fields, at, fallback, flag, get, int, num, pack, packList, replaceAt, set, unpack, unpackList, without)
 import Dict exposing (Dict)
 import Files as F exposing (File)
@@ -20,6 +21,7 @@ import Lexicon exposing (Entry)
 import Mines
 import Set
 import Sheet
+import Sites
 import Snake
 import Study
 import Task
@@ -124,7 +126,16 @@ profileDecoder =
 
 
 encode p =
-    E.object [ ( "data", E.dict identity E.string p.data ), ( "files", E.list F.encode p.files ), ( "help", E.bool p.help ), ( "proposals", E.dict identity E.string p.proposals ), ( "pref", E.object [ ( "paper", E.string p.pref.paper ), ( "color", E.string p.pref.color ), ( "light", E.int p.pref.light ) ] ) ]
+    let
+        -- A session-only history must also disappear on reload or profile export.
+        data =
+            if get "clearOnExit" p.data == "1" then
+                Dict.insert "history" "[]" p.data
+
+            else
+                p.data
+    in
+    E.object [ ( "data", E.dict identity E.string data ), ( "files", E.list F.encode p.files ), ( "help", E.bool p.help ), ( "proposals", E.dict identity E.string p.proposals ), ( "pref", E.object [ ( "paper", E.string p.pref.paper ), ( "color", E.string p.pref.color ), ( "light", E.int p.pref.light ) ] ) ]
 
 
 type Menu
@@ -422,6 +433,12 @@ launch a m =
 
                                     "sheet" ->
                                         ( 980, 658 )
+
+                                    "web" ->
+                                        ( 1004, 680 )
+
+                                    "terminal" ->
+                                        ( 820, 532 )
 
                                     "mines" ->
                                         ( 812, 594 )
@@ -1025,6 +1042,21 @@ update msg m =
         n
     , Cmd.batch
         [ fx
+        , if front n == Just (Extra "terminal") && (front m /= front n || tmp "command" n /= tmp "command" m || tmp "termHelp" m /= tmp "termHelp" n) && n.dialog == Nothing && n.menu == Nothing then
+            Task.attempt (always Noop) (Browser.Dom.focus "termInput")
+
+          else
+            Cmd.none
+        , if tmp "log" m /= tmp "log" n then
+            Task.attempt (always Noop) (Browser.Dom.setViewportOf "termOutput" 0 1000000)
+
+          else
+            Cmd.none
+        , if front n == Just (Extra "web") && (tmp "webPane" n /= tmp "webPane" m || tmp "tab" n /= tmp "tab" m || get "url" (currentTab n) /= get "url" (currentTab m)) then
+            Task.attempt (always Noop) (Browser.Dom.setViewportOf "webBody" 0 0)
+
+          else
+            Cmd.none
         , if changed && not m.blocked then
             store (encode n.profile)
 
@@ -1389,7 +1421,7 @@ frame m w =
                     dictionary m
 
                 Extra _ ->
-                    div [ A.class "suite", saveShortcut k ] [ extraView k m ]
+                    div [ A.class "suite", saveShortcut k ] [ practiceLine m k, extraView k m ]
             ]
         , if w.full then
             blank
@@ -1896,6 +1928,134 @@ labView m =
         [ h2 [] [ labelText m ("domain." ++ domain) ], p [] [ labelText m "labHint" ], box "labGrid" [ box "labRows" (List.map row entries), Maybe.map panel active |> Maybe.withDefault (List.head entries |> Maybe.map panel |> Maybe.withDefault blank) ] ]
 
 
+practiceIf task ok m =
+    if tmp "taskId" m == task && tmp "taskSuccess" m /= "1" && ok then
+        m |> learn (Learn.finishTask m.day task) |> put [ ( "taskSuccess", "1" ) ]
+
+    else
+        m
+
+
+practiceLine m k =
+    let
+        task =
+            tmp "taskId" m
+
+        won =
+            tmp "taskSuccess" m == "1"
+    in
+    if tmp "taskApp" m /= k || task == "" then
+        blank
+
+    else
+        div [ A.classList [ ( "practiceStrip", True ), ( "solved", won ) ], A.attribute "role" "status" ]
+            [ strong []
+                [ text
+                    (if won then
+                        "✓ " ++ t m "taskDone"
+
+                     else
+                        t m "practical"
+                    )
+                ]
+            , span [] [ labelText m ("task." ++ task) ]
+            , if won then
+                cmd m "academy" (Launch (Extra "academy"))
+
+              else
+                blank
+            , btn m "file.close" (Run (put [ ( "taskId", "" ), ( "taskApp", "" ) ])) [] [ text "×" ]
+            ]
+
+
+exerciseCard m isDaily ( task, program ) =
+    let
+        done =
+            if isDaily then
+                Learn.dayDone m.day m.profile.data
+
+            else
+                Learn.practiced task m.profile.data
+
+        start r =
+            if installed r (Extra program) then
+                put [ ( "taskId", task ), ( "taskApp", program ), ( "taskSuccess", "" ) ] r |> launch (Extra program)
+
+            else
+                notify "missing" r
+    in
+    div [ A.classList [ ( "practiceCard", True ), ( "dailyTask", isDaily ), ( "completed", done ) ], A.attribute "data-task" task ]
+        [ icon program
+        , div []
+            [ strong []
+                [ text
+                    ((if done then
+                        "✓ "
+
+                      else
+                        ""
+                     )
+                        ++ (if isDaily then
+                                t m "dailyTask" ++ " · "
+
+                            else
+                                ""
+                           )
+                        ++ t m program
+                    )
+                ]
+            , p [] [ labelText m ("task." ++ task) ]
+            , if aid m == "aid3" then
+                blank
+
+              else
+                details [ A.property "open" (E.bool (aid m == "aid1")) ] [ summary [] [ text "FR" ], p [ A.lang "fr" ] [ labelText m ("taskFr." ++ task) ] ]
+            ]
+        , act m
+            (if done then
+                "taskAgain"
+
+             else
+                "taskStart"
+            )
+            start
+        ]
+
+
+boldSalute data =
+    String.indexes "Salute" (get "body" data)
+        |> List.any (\i -> List.all (\j -> get "bold" (Writer.styleAt j data) == "1") (List.range i (i + 5)))
+
+
+paintPractice raw r =
+    let
+        decoder =
+            D.map3 (\k color points -> ( k, color, points )) (D.field "tool" D.string) (D.field "color" D.string) (D.field "points" (D.list D.int))
+
+        matches shape color s =
+            case D.decodeString decoder s of
+                Ok ( k, ink, [ x, y, u, v ] ) ->
+                    k == shape && ink == color && abs (x - u) > 3 && abs (y - v) > 3
+
+                _ ->
+                    False
+
+        marks =
+            visibleStrokes (unpackList (get "strokes" (docFields "paint" r)))
+
+        red =
+            matches "circle" "#dc3140"
+
+        blue =
+            matches "rectangle" "#165ec7"
+    in
+    if tmp "taskId" r == "shapes" && (red raw || blue raw) then
+        practiceIf "shapes" (List.any red marks && List.any blue marks) r
+
+    else
+        r
+
+
 academy m =
     let
         tab =
@@ -2008,13 +2168,13 @@ academy m =
         progressView =
             pageBody
                 [ card [ h3 [] [ labelText m "stats" ], stats m, p [] [ labelText m "dueHint" ], line [ cmd m "lex" (Launch Lex), act m "reviewMode" startReview ] ]
-                , card [ h3 [] [ labelText m "achievements" ], line [ badge "firstTerm" (setting "recent" m /= ""), badge "firstMission" (completedCount > 0), badge "firstMaster" (List.any (\e -> Learn.mastered d e.id) m.terms), badge "allMissions" (completedCount == 10) ], h3 [] [ labelText m "prizes" ], line (List.map reward (List.range 1 6)) ]
+                , card [ h3 [] [ labelText m "achievements" ], line [ badge "firstTerm" (setting "recent" m /= ""), badge "firstMission" (completedCount > 0), badge "firstMaster" (List.any (\e -> Learn.mastered d e.id) m.terms), badge "allMissions" (completedCount == 10) ], line (List.map (\( name, ok ) -> badge name ok) (Learn.badges d)), h3 [] [ labelText m "prizes" ], line (List.map reward (List.range 1 6)) ]
                 , card [ h3 [] [ labelText m "profile" ], line [ cmd m "exportProfile" (Transfer "export" (encode m.profile)), cmd m "importProfile" (Transfer "import" E.null) ] ]
                 ]
     in
     box "suite studyHub"
         [ box "scoreLine" [ metric "level" (num level), Html.progress [ A.max "100", A.value (num (modBy 100 xp)), A.attribute "aria-label" (tr "level") ] [], strong [] [ text (num xp ++ " XP") ], metric "missions" (num completedCount ++ "/10") ]
-        , bar (List.map nav [ "missions", "exercise", "progress" ] ++ [ choiceOf m "aid" (List.map (\k -> ( k, tr k )) [ "aid1", "aid2", "aid3" ]) (aid m) assistance ])
+        , bar (List.map nav [ "missions", "exercise", "practical", "progress" ] ++ [ choiceOf m "aid" (List.map (\k -> ( k, tr k )) [ "aid1", "aid2", "aid3" ]) (aid m) assistance ])
         , case tab of
             "progress" ->
                 progressView
@@ -2022,8 +2182,11 @@ academy m =
             "exercise" ->
                 quizView m
 
+            "practical" ->
+                pageBody [ p [] [ labelText m "practiceHint" ], box "practiceList" (List.map (exerciseCard m False) Learn.practicals) ]
+
             _ ->
-                box "missionGrid" (List.map mission Learn.missions)
+                box "missionGrid" (exerciseCard m True (Learn.daily m.day) :: List.map mission Learn.missions)
         ]
 
 
@@ -2681,6 +2844,12 @@ writeDoc k f m =
                 identity
            )
         |> record Saved
+        |> (if k == "paint" && visibleStrokes (unpackList (get "strokes" fields)) /= [] then
+                saveData [ ( "paintSaved", "1" ) ]
+
+            else
+                identity
+           )
         |> whenStep (k == "writer" && f.name == "Lettre.ied" && String.trim (get "body" (docFields k m)) /= "" && unpackList (get "marks" (docFields k m)) /= []) "letter"
         |> notify "saved"
 
@@ -2736,7 +2905,16 @@ closeExtra k m =
                 close (put [ ( "playing", "0" ) ] m)
 
             "web" ->
-                close (put [ ( "tabs", "" ), ( "tab", "" ), ( "address", "" ), ( "typingAddress", "" ), ( "browser.search", "" ), ( "webPane", "" ) ] m)
+                close
+                    (switchTab 0 [] m
+                        |> put [ ( "cart", "" ) ]
+                        |> (if setting "clearOnExit" m == "1" then
+                                saveData [ ( "history", "[]" ) ]
+
+                            else
+                                identity
+                           )
+                    )
 
             "panel" ->
                 close { m | held = "" }
@@ -3248,7 +3426,7 @@ newTab home private =
 tabs m =
     case unpackList (tmp "tabs" m) of
         [] ->
-            [ newTab (opt "home" "portal" m) False ]
+            [ newTab (opt "home" "portal" m) (setting "privateDefault" m == "1") ]
 
         xs ->
             xs
@@ -3259,28 +3437,43 @@ currentTab m =
 
 
 siteUrl s =
-    "ie://"
-        ++ (case s of
-                "library" ->
-                    "biblioteca"
+    Sites.address s
 
-                "portal" ->
-                    "portale"
 
-                "shop" ->
-                    "butica"
 
-                "lex" ->
-                    "dictionarium"
+-- A plain string from an older profile is still a valid history entry.
 
-                _ ->
-                    s
-           )
-        ++ ".ie"
+
+exampleVisits =
+    [ ( "gazette/sala", "10:42" ), ( "meteo/marina", "10:36" ), ( "via/central/montes", "10:19" ), ( "cucina/pan", "09:54" ), ( "museo/luna", "09:31" ), ( "portal", "09:25" ) ]
+        |> List.map (\( route, clock ) -> packList [ route, clock, "demo" ])
+
+
+visits m =
+    if Dict.member "history" m.profile.data then
+        unpackList (setting "history" m)
+
+    else
+        exampleVisits
+
+
+recordVisit route m =
+    let
+        stamp =
+            dateOf m ++ " · " ++ m.clock
+
+        items =
+            packList [ route, stamp ] :: visits m
+    in
+    if get "private" (currentTab m) == "1" || setting "historyOpt" m == "0" || setting "network" m == "offline" then
+        m
+
+    else
+        saveData [ ( "history", packList (List.take (int (opt "visitLimit" "60" m)) items) ) ] m
 
 
 switchTab i xs m =
-    put [ ( "tab", num i ), ( "tabs", packList xs ), ( "address", "" ), ( "typingAddress", "" ), ( "browser.search", "" ), ( "webPane", "" ) ] m
+    put [ ( "tab", num i ), ( "tabs", packList xs ), ( "address", "" ), ( "typingAddress", "" ), ( "browser.search", "" ), ( "webPane", "" ), ( "visitFilter", "" ), ( "editMark", "" ), ( "markTitle", "" ) ] m
 
 
 navigate action value m =
@@ -3297,27 +3490,6 @@ navigate action value m =
         forward =
             unpackList (get "forward" tab)
 
-        clean =
-            let
-                address =
-                    String.trim value |> String.toLower |> String.replace "ie://" "" |> String.replace ".ie" ""
-            in
-            case address of
-                "biblioteca" ->
-                    "library"
-
-                "portale" ->
-                    "portal"
-
-                "butica" ->
-                    "shop"
-
-                "dictionarium" ->
-                    "lex"
-
-                _ ->
-                    address
-
         ( url, prev, nxt ) =
             case action of
                 "back" ->
@@ -3330,16 +3502,19 @@ navigate action value m =
                     ( old, back, forward )
 
                 _ ->
-                    ( clean, old :: back, [] )
+                    ( Sites.parse value, old :: back, [] )
 
         i =
             int (tmp "tab" m)
 
         updated =
-            set [ ( "url", url ), ( "back", packList prev ), ( "forward", packList nxt ) ] tab
+            tab |> Dict.remove "fromCity" |> Dict.remove "toCity" |> set [ ( "url", url ), ( "back", packList (List.take 60 prev) ), ( "forward", packList nxt ) ]
 
         r =
-            switchTab i (replaceAt i (pack updated) (tabs m)) m |> whenStep (url == "library" && setting "network" m /= "offline") "visit"
+            switchTab i (replaceAt i (pack updated) (tabs m)) m
+
+        online =
+            setting "network" m /= "offline"
     in
     if url == "" then
         m
@@ -3347,11 +3522,12 @@ navigate action value m =
     else if action == "reload" then
         notify "browser.reload" r
 
-    else if get "private" tab == "1" || setting "historyOpt" m == "0" || setting "network" m == "offline" then
-        r
-
     else
-        saveData [ ( "history", packList (List.take 60 (url :: unpackList (setting "history" m))) ) ] r
+        r
+            |> whenStep (url == "library" && online) "visit"
+            |> recordVisit url
+            |> practiceIf "weather" (online && url == "meteo/marina")
+            |> practiceIf "train" (online && action == "schedule" && url == "via/central/montes")
 
 
 addFile name raw m =
@@ -3390,13 +3566,23 @@ download m =
         ids =
             num r.selected :: unpackList (setting "downloads" r)
     in
-    saveData [ ( "downloads", packList ids ) ] r |> record Downloaded |> step "download" |> put [ ( "webPane", "downloads" ) ]
+    (if setting "saveDownloads" m == "0" || get "private" (currentTab m) == "1" then
+        r
+
+     else
+        saveData [ ( "downloads", packList ids ) ] r |> put [ ( "webPane", "downloads" ) ]
+    )
+        |> record Downloaded
+        |> step "download"
 
 
 webView m =
     let
+        tr =
+            t m
+
         sites =
-            String.words "portal library lex shop"
+            Sites.roots
 
         tab =
             currentTab m
@@ -3406,6 +3592,9 @@ webView m =
 
         private =
             get "private" tab == "1"
+
+        defaultPrivate =
+            setting "privateDefault" m == "1"
 
         index =
             int (tmp "tab" m)
@@ -3419,6 +3608,23 @@ webView m =
         pane =
             tmp "webPane" m
 
+        name =
+            Sites.routeTitle tr
+
+        showPane k =
+            put
+                [ ( "webPane"
+                  , if k == pane then
+                        ""
+
+                    else
+                        k
+                  )
+                , ( "visitFilter", "" )
+                , ( "editMark", "" )
+                , ( "markTitle", "" )
+                ]
+
         item i raw =
             let
                 data =
@@ -3426,42 +3632,34 @@ webView m =
 
                 rest =
                     without i xs
-            in
-            line
-                [ pickButton
-                    ((if get "private" data == "1" then
+
+                title =
+                    (if get "private" data == "1" then
                         "◉ "
 
-                      else
+                     else
                         ""
-                     )
-                        ++ t m (get "url" data)
                     )
-                    (i == index)
-                    (Run (switchTab i xs))
-                , btn m
-                    "file.close"
-                    (Run
-                        (switchTab
-                            (max 0
-                                (min (List.length rest - 1)
-                                    (if i < index then
-                                        index - 1
+                        ++ name (get "url" data)
 
-                                     else
-                                        index
-                                    )
-                                )
+                nextIndex =
+                    max 0
+                        (min (List.length rest - 1)
+                            (if i < index then
+                                index - 1
+
+                             else
+                                index
                             )
-                            rest
                         )
-                    )
-                    []
-                    [ text "×" ]
-                ]
+            in
+            line [ pickButton title (i == index) (Run (switchTab i xs)), btn m "file.close" (Run (switchTab nextIndex rest)) [] [ text "×" ] ]
 
-        openTab b =
-            switchTab (List.length xs) (xs ++ [ newTab (opt "home" "portal" m) b ]) >> step "tab"
+        openTab b dest =
+            switchTab (List.length xs) (xs ++ [ newTab dest b ]) >> step "tab"
+
+        home =
+            opt "home" "portal" m
 
         nav k glyph msg enabled =
             btn m k msg [ A.type_ "button", A.disabled (not enabled) ] [ text glyph ]
@@ -3469,150 +3667,289 @@ webView m =
         bookmarks =
             unpackList (setting "marks" m)
 
+        names =
+            unpack (setting "markNames" m)
+
+        markName k =
+            fallback (name k) (get k names)
+
         marked =
             List.member url bookmarks
 
-        mark =
-            whenStep (not marked) "mark"
-                >> saveData
-                    [ ( "marks"
-                      , packList
-                            (if marked then
-                                List.filter ((/=) url) bookmarks
+        storeMarks ordered labels =
+            saveData [ ( "marks", packList ordered ), ( "markNames", pack labels ) ] >> put [ ( "editMark", "" ), ( "markTitle", "" ) ]
 
-                             else
-                                url :: bookmarks
-                            )
-                      )
-                    ]
+        dropMark k =
+            storeMarks (List.filter ((/=) k) bookmarks) (Dict.remove k names)
+
+        toggleMark k =
+            if List.member k bookmarks then
+                dropMark k
+
+            else
+                step "mark" >> storeMarks (k :: bookmarks) names
 
         menu k =
-            pickButton (t m k)
-                (k == pane)
-                (Run
-                    (put
-                        [ ( "webPane"
-                          , if k == pane then
-                                ""
-
-                            else
-                                k
-                          )
-                        ]
-                    )
-                )
+            btn m k (Run (showPane k)) [ A.classList [ ( "chosen", k == pane ) ] ] [ labelText m k ]
 
         address =
             if tmp "typingAddress" m == "1" then
                 tmp "address" m
 
-            else if List.member url sites then
+            else
                 siteUrl url
 
-            else
-                url
-
-        goto =
-            navigate "go" address
-
         site k =
-            button [ H.onClick (Run (go k)), A.class "item" ]
-                [ icon
-                    (if k == "lex" then
-                        "lex"
+            button [ H.onClick (Run (go k)), A.attribute "aria-label" (name k ++ " · " ++ siteUrl k), A.attribute "data-route" k, A.classList [ ( "item", True ), ( "currentSite", Sites.root url == k && pane == "" ) ] ]
+                [ span [ A.class ("webIcon web-" ++ Sites.root k) ] [ text (Sites.symbol (Sites.root k)) ], div [] [ strong [] [ text (name k) ], small [] [ text (siteUrl k) ] ] ]
+
+        activeFilter =
+            String.toLower (tmp "visitFilter" m)
+
+        match s =
+            String.contains activeFilter (String.toLower s)
+
+        searchField =
+            field (tr "browser.search") (tmp "visitFilter" m) (\v -> put [ ( "visitFilter", v ) ])
+
+        listing heading items =
+            [ box "webManager"
+                (heading
+                    :: (if List.isEmpty items then
+                            [ p [] [ labelText m "none" ] ]
+
+                        else
+                            items
+                       )
+                )
+            ]
+
+        openSaved k label stamp controls =
+            box "visitRow"
+                [ button [ A.class "storedLink", A.attribute "data-route" k, H.onClick (Run (go k)) ]
+                    [ strong [] [ text label ]
+                    , small [] [ text (siteUrl k) ]
+                    , if stamp == "" then
+                        blank
+
+                      else
+                        small [] [ text stamp ]
+                    ]
+                , line controls
+                ]
+
+        savedTab k =
+            nav "browser.new_tab" "↗" (Run (openTab (private || defaultPrivate) k >> recordVisit k)) True
+
+        rename k =
+            put [ ( "editMark", k ), ( "markTitle", markName k ) ]
+
+        editMark k =
+            let
+                value =
+                    String.trim (tmp "markTitle" m)
+
+                submit =
+                    if value == "" then
+                        Noop
+
+                    else
+                        Run (storeMarks bookmarks (Dict.insert k value names))
+            in
+            Html.form [ A.class "visitRow", H.onSubmit submit ]
+                [ input [ A.value (tmp "markTitle" m), A.attribute "aria-label" (tr "name"), A.maxlength 70, H.onInput (\v -> Run (put [ ( "markTitle", v ) ])) ] []
+                , button [ A.type_ "submit", A.disabled (value == "") ] [ labelText m "file.save" ]
+                , nav "file.close" "×" (Run (put [ ( "editMark", "" ) ])) True
+                ]
+
+        bookmark k =
+            if k == tmp "editMark" m then
+                editMark k
+
+            else
+                openSaved k (markName k) "" [ savedTab k, nav "moveTop" "↑" (Run (storeMarks (k :: List.filter ((/=) k) bookmarks) names)) (List.head bookmarks /= Just k), act m "file.rename" (rename k), act m "file.delete" (dropMark k) ]
+
+        history =
+            visits m
+
+        visit i raw =
+            let
+                parts =
+                    unpackList raw
+
+                keyName =
+                    if parts == [] then
+                        raw
+
+                    else
+                        at 0 parts
+
+                stamp =
+                    (if at 2 parts == "demo" then
+                        tr "exampleVisit" ++ " · "
 
                      else
-                        "web"
+                        ""
                     )
-                , text (t m k ++ "   ·   " ++ siteUrl k)
-                ]
+                        ++ at 1 parts
+
+                forget =
+                    saveData [ ( "history", packList (without i history) ) ]
+            in
+            if match (name keyName ++ " " ++ siteUrl keyName ++ " " ++ stamp) then
+                Just
+                    (openSaved keyName
+                        (name keyName)
+                        stamp
+                        [ savedTab keyName
+                        , nav "browser.bookmark"
+                            (if List.member keyName bookmarks then
+                                "★"
+
+                             else
+                                "☆"
+                            )
+                            (Run (toggleMark keyName))
+                            True
+                        , act m "file.delete" forget
+                        ]
+                    )
+
+            else
+                Nothing
+
+        clearVisits =
+            cmd m "clearVisits" (Show (Ask "forgetVisits" (Run (saveData [ ( "history", "[]" ) ]))))
+
+        sampleHistory =
+            act m "exampleRestore" (saveData [ ( "history", packList (List.take (int (opt "visitLimit" "60" m)) (List.filter (\v -> at 2 (unpackList v) /= "demo") history ++ exampleVisits)) ) ])
+
+        downloads =
+            unpackList (setting "downloads" m)
 
         doc f =
             card [ strong [] [ text (path m f.id) ], line [ act m "writer" (openFor "writer" f), act m "reader" (openFor "reader" f), act m "files" (\r -> launch Files { r | folder = f.parent, selected = f.id }) ] ]
 
+        preference k initial =
+            check m k (opt k initial m == "1") (\b -> config [ ( k, flag b ) ])
+
+        settings =
+            [ box "webManager"
+                [ h3 [] [ labelText m "home" ]
+                , choiceOf m "home" (List.map (\k -> ( k, tr k )) sites) home (\v -> config [ ( "home", v ) ])
+                , preference "showMarks" "1"
+                , h3 [] [ labelText m "account.privacy" ]
+                , p [] [ labelText m "privateInfo" ]
+                , preference "privateDefault" "0"
+                , preference "historyOpt" "1"
+                , preference "clearOnExit" "0"
+                , preference "saveDownloads" "1"
+                , choiceOf m "visitLimit" (List.map (\n -> ( n, n )) [ "10", "30", "60" ]) (opt "visitLimit" "60" m) (\n -> config [ ( "visitLimit", n ), ( "history", packList (List.take (int n) history) ) ])
+                , line [ clearVisits, act m "forgetDownloads" (saveData [ ( "downloads", "[]" ) ]) ]
+                ]
+            ]
+
+        fromCity =
+            fallback (fallback "central" (at 1 (String.split "/" url))) (get "fromCity" tab)
+
+        toCity =
+            fallback (fallback "marina" (at 2 (String.split "/" url))) (get "toCity" tab)
+
+        station k v =
+            Run (put [ ( "tabs", packList (replaceAt index (pack (Dict.insert k v tab)) xs) ) ])
+
+        follow k =
+            Run
+                (navigate
+                    (if String.startsWith "via/" k then
+                        "schedule"
+
+                     else
+                        "go"
+                    )
+                    k
+                )
+
+        body =
+            if setting "network" m == "offline" then
+                [ p [] [ labelText m "noConnection" ], act m "network" (put [ ( "panel", "network" ) ] >> launch (Extra "panel")) ]
+
+            else
+                case url of
+                    "library" ->
+                        [ box "webLibrary" [ small [] [ labelText m "library" ], h2 [] [ labelText m "book" ], p [] [ text (String.left 136 (tr "storyDoc") ++ "…") ], line [ act m "readBook" (go "library/viage"), act m "browser.download" download ] ] ]
+
+                    "library/viage" ->
+                        [ box "webLibrary" [ h2 [] [ labelText m "book" ], p [] [ labelText m "storyDoc" ], act m "browser.download" download ] ]
+
+                    "shop" ->
+                        [ box "webShop" [ h2 [] [ labelText m "shop" ], line [ icon "notes", labelText m "shops", text "2 €", act m "purchase" (put [ ( "cart", num (1 + int (tmp "cart" m)) ) ]) ], card [ text (tr "cart" ++ " · " ++ num (int (tmp "cart" m) * 2) ++ " €"), act m "clear" (put [ ( "cart", "0" ) ]) ] ] ]
+
+                    "lex" ->
+                        [ h2 [] [ labelText m "lex" ], line [ entry m "browser.search", cmd m "lex" (Run (change (Query (tmp "browser.search" m)) >> launch Lex)) ] ]
+                            ++ List.map
+                                (\e ->
+                                    card
+                                        [ strong [] [ text e.ie ]
+                                        , text
+                                            (if aid m == "aid1" then
+                                                " · " ++ e.fr ++ " / " ++ e.en ++ " · " ++ tr "provisional"
+
+                                             else
+                                                ""
+                                            )
+                                        ]
+                                )
+                                (List.take 12 (List.filter (Lexicon.matches (tmp "browser.search" m)) m.terms))
+
+                    _ ->
+                        if List.member url Sites.catalog || Sites.validTrain (String.split "/" url) then
+                            [ Sites.view tr follow station fromCity toCity url ]
+
+                        else
+                            let
+                                hits =
+                                    List.filter (Sites.matches tr url) Sites.catalog
+                            in
+                            [ h2 [] [ text (tr "browser.search" ++ " · " ++ url) ] ]
+                                ++ (if hits == [] then
+                                        [ labelText m "noPage" ]
+
+                                    else
+                                        List.map site hits
+                                   )
+
         contents =
             case pane of
                 "browser.history" ->
-                    List.map site (unpackList (setting "history" m))
+                    listing (line [ searchField, clearVisits, sampleHistory ]) (List.filterMap identity (List.indexedMap visit history))
 
                 "browser.bookmark" ->
-                    List.map site bookmarks
+                    listing (line [ searchField, act m "sortMarks" (storeMarks (List.sortBy (String.toLower << markName) bookmarks) names) ]) (List.map bookmark (List.filter (\k -> match (markName k ++ " " ++ siteUrl k)) bookmarks))
 
                 "downloads" ->
-                    List.map doc (List.filterMap (\s -> F.get (int s) m.profile.files) (unpackList (setting "downloads" m)))
+                    listing (line [ act m "forgetDownloads" (saveData [ ( "downloads", "[]" ) ]), small [] [ labelText m "downloadsNote" ] ]) (List.map doc (List.filterMap (\s -> F.get (int s) m.profile.files) downloads))
 
                 "settings.settings" ->
-                    [ choiceOf m "home" (List.map (\k -> ( k, t m k )) sites) (opt "home" "portal" m) (\v -> config [ ( "home", v ) ]), check m "historyOpt" (setting "historyOpt" m /= "0") (\b -> config [ ( "historyOpt", flag b ) ]), act m "clear" (saveData [ ( "history", "" ) ] >> notify "changed") ]
+                    settings
 
                 _ ->
-                    if setting "network" m == "offline" then
-                        [ p [] [ labelText m "noConnection" ], act m "network" (put [ ( "panel", "network" ) ] >> launch (Extra "panel")) ]
-
-                    else
-                        case url of
-                            "portal" ->
-                                [ h2 [] [ labelText m "news" ], p [] [ labelText m "story" ], act m "library" (go "library") ]
-
-                            "library" ->
-                                [ h2 [] [ labelText m "book" ], p [] [ text (String.left 120 (t m "storyDoc") ++ "…") ], act m "browser.download" download ]
-
-                            "shop" ->
-                                [ h2 [] [ labelText m "shops" ], line [ icon "notes", text "2 €", act m "purchase" (put [ ( "cart", num (1 + int (tmp "cart" m)) ) ]) ], card [ text (t m "cart" ++ " · " ++ num (int (tmp "cart" m) * 2) ++ " €"), act m "clear" (put [ ( "cart", "0" ) ]) ] ]
-
-                            "lex" ->
-                                [ entry m "browser.search", cmd m "lex" (Run (change (Query (tmp "browser.search" m)) >> launch Lex)) ]
-                                    ++ List.map
-                                        (\e ->
-                                            card
-                                                [ strong [] [ text e.ie ]
-                                                , text
-                                                    (if aid m == "aid1" then
-                                                        " · " ++ e.fr ++ " / " ++ e.en ++ " · " ++ t m "provisional"
-
-                                                     else
-                                                        ""
-                                                    )
-                                                ]
-                                        )
-                                        (List.take 12 (List.filter (Lexicon.matches (tmp "browser.search" m)) m.terms))
-
-                            _ ->
-                                let
-                                    matches =
-                                        List.filter
-                                            (\k ->
-                                                String.contains (String.toLower url)
-                                                    (String.toLower
-                                                        (t m k
-                                                            ++ " "
-                                                            ++ t m
-                                                                (if k == "library" then
-                                                                    "storyDoc"
-
-                                                                 else
-                                                                    k
-                                                                )
-                                                        )
-                                                    )
-                                            )
-                                            sites
-                                in
-                                [ labelText m "browser.search" ]
-                                    ++ (if List.isEmpty matches then
-                                            [ labelText m "noPage" ]
-
-                                        else
-                                            List.map site matches
-                                       )
+                    body
     in
-    box "layout"
-        [ bar (List.indexedMap item xs ++ [ act m "browser.new_tab" (openTab False), act m "privateTab" (openTab True) ])
-        , Html.form [ A.class "address", H.onSubmit (Run goto) ]
-            [ nav "back" "←" (Run (navigate "back" "")) (get "back" tab /= "" && get "back" tab /= "[]")
-            , nav "next" "→" (Run (navigate "next" "")) (get "forward" tab /= "" && get "forward" tab /= "[]")
+    box
+        (if private then
+            "layout navigator incognito"
+
+         else
+            "layout navigator"
+        )
+        [ box "toolbar webTabs" (List.indexedMap item xs ++ [ act m "browser.new_tab" (openTab defaultPrivate home), act m "privateTab" (openTab True home) ])
+        , Html.form [ A.class "address", H.onSubmit (Run (go address)) ]
+            [ nav "back" "←" (Run (navigate "back" "")) (unpackList (get "back" tab) /= [])
+            , nav "next" "→" (Run (navigate "next" "")) (unpackList (get "forward" tab) /= [])
             , nav "browser.reload" "↻" (Run (navigate "reload" "")) True
-            , nav "home" "⌂" (Run (go (opt "home" "portal" m))) True
-            , input [ A.value address, A.placeholder (t m "browser.address_bar"), H.onInput (\v -> Run (put [ ( "address", v ), ( "typingAddress", "1" ) ])) ] []
+            , nav "home" "⌂" (Run (go home)) True
+            , input [ A.value address, A.spellcheck False, A.autocomplete False, A.attribute "aria-label" (tr "browser.address_bar"), A.placeholder (tr "browser.address_bar"), H.onInput (\v -> Run (put [ ( "address", v ), ( "typingAddress", "1" ) ])) ] []
             , button [ A.type_ "submit" ] [ labelText m "go" ]
             , nav "browser.bookmark"
                 (if marked then
@@ -3621,31 +3958,32 @@ webView m =
                  else
                     "☆"
                 )
-                (Run mark)
+                (Run (toggleMark url))
                 True
             ]
         , bar (List.map menu [ "browser.history", "browser.bookmark", "downloads", "settings.settings" ])
-        , shell (List.map site sites)
-            ([ h2 []
-                [ labelText m
-                    (if pane /= "" then
-                        pane
+        , if setting "showMarks" m == "0" || bookmarks == [] then
+            blank
 
-                     else if List.member url sites then
-                        url
+          else
+            box "bookmarkStrip" (List.map (\k -> button [ A.title (siteUrl k), H.onClick (Run (go k)) ] [ text ("★ " ++ markName k) ]) bookmarks)
+        , box "split"
+            [ box "side" (List.map site sites)
+            , Keyed.node "div"
+                [ A.class "pageBody", A.id "webBody" ]
+                [ ( num index ++ url ++ pane
+                  , box "webDocument"
+                        ((if pane == "" then
+                            []
 
-                     else
-                        "browser.search"
-                    )
+                          else
+                            [ h2 [] [ labelText m pane ] ]
+                         )
+                            ++ contents
+                        )
+                  )
                 ]
-             ]
-                ++ (if List.isEmpty contents then
-                        [ labelText m "none" ]
-
-                    else
-                        contents
-                   )
-            )
+            ]
         , box "status"
             [ labelText m
                 (if private then
@@ -3687,7 +4025,7 @@ writerView m =
             packList (List.take 35 (current :: history k))
 
         commit data r =
-            editDoc "writer" data r |> put [ ( "undo", push "undo" ), ( "redo", "" ), ( "selection", "" ), ( "typingStyle", "" ) ]
+            editDoc "writer" data r |> practiceIf "bold" (boldSalute data) |> put [ ( "undo", push "undo" ), ( "redo", "" ), ( "selection", "" ), ( "typingStyle", "" ) ]
 
         travel k target =
             case history k of
@@ -4115,7 +4453,7 @@ sheetView m =
                     Dict.insert k v doc
 
                 result =
-                    commit data r
+                    commit data r |> practiceIf "sum" (List.member k [ "A1", "A2", "A3" ] && get "A1" data == "8" && get "A2" data == "12" && List.member (String.toUpper (String.replace " " "" (get "A3" data))) [ "=A1+A2", "=A2+A1", "=SUM(A1:A2)", "=SUMMA(A1:A2)" ] && Sheet.evaluate data "A3" == "20")
             in
             if List.member k [ "A1", "A2" ] && String.toFloat v /= Nothing then
                 step "number" result
@@ -5214,91 +5552,190 @@ terminalView m =
                     0
 
         cwd =
-            path m dir
+            Console.path fs dir
 
-        run r =
+        user =
+            opt "profile" (t m "guest") m
+
+        command =
+            tmp "command" m
+
+        history =
+            unpackList (tmp "termHistory" m)
+
+        posIndex =
+            int (tmpDef "termIndex" "-1" m)
+
+        env =
+            { files = fs
+            , tr = t m
+            , user = user
+            , clock = m.clock
+            , date = dateOf m
+            , history = history
+            , read =
+                \f ->
+                    if compatible "reader" f then
+                        Just (docText f)
+
+                    else
+                        Nothing
+            }
+
+        enter s =
+            put [ ( "command", s ), ( "termIndex", "-1" ), ( "termMatches", "" ) ]
+
+        run raw r =
             let
-                raw =
-                    String.trim (tmp "command" m)
+                clean =
+                    String.trim raw
 
-                verb =
-                    String.words raw |> List.head |> Maybe.withDefault ""
+                answer =
+                    Console.execute env dir clean
 
-                arg =
-                    String.dropLeft (String.length verb) raw |> String.trim |> String.replace "\"" ""
-
-                children =
-                    F.children dir fs
-
-                named =
-                    F.named dir arg fs
-
-                ( dest, result ) =
-                    case verb of
-                        "pwd" ->
-                            ( dir, cwd )
-
-                        "ls" ->
-                            ( dir
-                            , String.join "\n"
-                                (List.map
-                                    (\f ->
-                                        f.name
-                                            ++ (if f.body == Nothing then
-                                                    "/"
-
-                                                else
-                                                    ""
-                                               )
-                                    )
-                                    children
-                                )
-                            )
-
-                        "cd" ->
-                            if arg == ".." then
-                                ( Maybe.withDefault 0 (Maybe.map .parent (F.get dir fs)), "" )
-
-                            else if arg == "/" || arg == "" then
-                                ( 0, "" )
-
-                            else
-                                case named of
-                                    Just f ->
-                                        if f.body == Nothing then
-                                            ( f.id, "" )
-
-                                        else
-                                            ( dir, t m "bad" )
-
-                                    Nothing ->
-                                        ( dir, t m "none" )
-
-                        "cat" ->
-                            case named of
-                                Just f ->
-                                    if compatible "reader" f then
-                                        ( dir, docText f )
-
-                                    else
-                                        ( dir, t m "bad" )
-
-                                Nothing ->
-                                    ( dir, t m "none" )
-
-                        _ ->
-                            ( dir, t m "commandHelp" )
+                previous =
+                    tmp "log" m
 
                 log =
-                    if verb == "clear" then
+                    if String.toLower clean == "clear" then
                         ""
 
                     else
-                        cwd ++ " > " ++ raw ++ "\n" ++ result ++ "\n\n" ++ String.left 4000 (tmp "log" m)
+                        String.right 24000
+                            (previous
+                                ++ cwd
+                                ++ " $ "
+                                ++ clean
+                                ++ "\n"
+                                ++ (if answer.output == "" then
+                                        ""
+
+                                    else
+                                        (if answer.ok then
+                                            ""
+
+                                         else
+                                            "! "
+                                        )
+                                            ++ answer.output
+                                            ++ "\n"
+                                   )
+                            )
+
+                changed =
+                    case answer.created of
+                        Just f ->
+                            setFiles (f :: fs) r |> record Created
+
+                        Nothing ->
+                            r
             in
-            put [ ( "command", "" ), ( "log", log ), ( "cwd", num dest ) ] r
+            if clean == "" then
+                enter "" r
+
+            else
+                changed
+                    |> enter ""
+                    |> put [ ( "termHistory", packList (List.take 60 (clean :: history)) ), ( "cwd", num answer.dest ), ( "log", log ) ]
+                    |> practiceIf "echo" (String.startsWith "echo " (String.toLower clean) && answer.output == "Salute!")
+
+        browse n =
+            let
+                i =
+                    clamp -1 (List.length history - 1) (posIndex + n)
+
+                draft =
+                    if posIndex == -1 then
+                        command
+
+                    else
+                        tmp "termDraft" m
+            in
+            put
+                [ ( "termIndex", num i )
+                , ( "termDraft", draft )
+                , ( "termMatches", "" )
+                , ( "command"
+                  , if i == -1 then
+                        draft
+
+                    else
+                        at i history
+                  )
+                ]
+
+        complete =
+            case Console.complete fs dir command of
+                [ s ] ->
+                    enter
+                        (s
+                            ++ (if List.member s Console.commands then
+                                    " "
+
+                                else
+                                    ""
+                               )
+                        )
+
+                [] ->
+                    put [ ( "termMatches", t m "none" ) ]
+
+                xs ->
+                    put [ ( "termMatches", String.join "   " xs ) ]
+
+        keypress k ctrl shiftKey =
+            case k of
+                "ArrowUp" ->
+                    ( Run (browse 1), True )
+
+                "ArrowDown" ->
+                    ( Run (browse -1), True )
+
+                "Tab" ->
+                    if shiftKey || command == "" then
+                        ( Noop, False )
+
+                    else
+                        ( Run complete, True )
+
+                "l" ->
+                    if ctrl then
+                        ( Run (put [ ( "log", "" ) ]), True )
+
+                    else
+                        ( Noop, False )
+
+                _ ->
+                    ( Noop, False )
+
+        panel =
+            tmp "termHelp" m == "1"
+
+        helpRow k =
+            button [ H.onClick (Run (enter (k ++ " "))), A.attribute "data-cmd" k ] [ code [] [ labelText m ("syntax." ++ k) ], span [] [ labelText m ("cli." ++ k) ] ]
     in
-    box "layout" [ box "status" [ labelText m "commandHelp" ], Html.form [ A.class "address", H.onSubmit (Run run) ] [ strong [] [ text (cwd ++ " >") ], entry m "command", button [ A.type_ "submit" ] [ text "↵" ] ], pre [] [ text (tmp "log" m) ] ]
+    box "layout console"
+        [ bar [ btn m "cliHelp" (Run (put [ ( "termHelp", flag (not panel) ) ])) [ A.classList [ ( "chosen", panel ) ] ] [ text "? ", labelText m "cliHelp" ], act m "clear" (put [ ( "log", "" ) ]), strong [] [ text (user ++ " · " ++ cwd) ] ]
+        , box "consoleBody"
+            [ box "consoleScreen"
+                [ div [ A.class "termOutput", A.id "termOutput" ]
+                    [ strong [] [ text "Interlingue OS  /  Terminal" ], p [] [ labelText m "commandHelp" ], pre [] [ text (tmp "log" m) ] ]
+                , if tmp "termMatches" m == "" then
+                    blank
+
+                  else
+                    box "termMatches" [ text (tmp "termMatches" m) ]
+                , Html.form [ A.class "prompt", H.onSubmit (Run (run command)) ]
+                    [ strong [] [ text (cwd ++ " $") ], input [ A.id "termInput", A.spellcheck False, A.autocomplete False, A.attribute "aria-label" (t m "command"), A.value command, H.onInput (enter >> Run), H.preventDefaultOn "keydown" (D.map3 keypress (D.field "key" D.string) (D.field "ctrlKey" D.bool) (D.field "shiftKey" D.bool)) ] [], button [ A.type_ "submit", A.attribute "aria-label" (t m "go") ] [ text "↵" ] ]
+                ]
+            , if panel then
+                box "cliHelp" ([ h3 [] [ labelText m "cliHelp" ], p [] [ labelText m "cliPick" ] ] ++ List.map helpRow Console.commands)
+
+              else
+                blank
+            ]
+        , box "status" [ labelText m "cliKeys" ]
+        ]
 
 
 paintView m =
@@ -5378,7 +5815,7 @@ paintView m =
                     write (first :: strokes) rest
 
         append raw r =
-            editDoc "paint" (Dict.singleton "strokes" (packList (raw :: unpackList (get "strokes" (docFields "paint" r))))) r |> put [ ( "paintRedo", "" ) ]
+            editDoc "paint" (Dict.singleton "strokes" (packList (raw :: unpackList (get "strokes" (docFields "paint" r))))) r |> put [ ( "paintRedo", "" ) ] |> paintPractice raw
 
         tools =
             String.words "pencil brushTip eraser bucket pipette textTool line arrowShape rectangle circle triangle starShape"
@@ -5419,7 +5856,7 @@ paintView m =
                 tone =
                     "#" ++ code
             in
-            button [ A.classList [ ( "inkNow", ink == tone ) ], A.attribute "data-term" "swatch", A.attribute "data-tip" (String.toUpper tone ++ "\n" ++ tip m "swatch"), A.attribute "aria-label" (t m "swatch" ++ " " ++ tone), A.style "background" tone, H.onClick (Run (put [ ( "paintColor", tone ) ])), H.preventDefaultOn "contextmenu" (D.succeed ( Run (put [ ( "paintPaper", tone ) ]), True )) ] []
+            button [ A.classList [ ( "inkNow", ink == tone ), ( "targetInk", tmp "taskId" m == "shapes" && List.member code [ "dc3140", "165ec7" ] ) ], A.attribute "data-term" "swatch", A.attribute "data-tip" (String.toUpper tone ++ "\n" ++ tip m "swatch"), A.attribute "aria-label" (t m "swatch" ++ " " ++ tone), A.style "background" tone, H.onClick (Run (put [ ( "paintColor", tone ) ])), H.preventDefaultOn "contextmenu" (D.succeed ( Run (put [ ( "paintPaper", tone ) ]), True )) ] []
 
         commands =
             box "wordTools"
@@ -5623,6 +6060,20 @@ chessAction action m =
 
             else
                 saveData [ ( "chess.board", Chess.encode next ) ] updated
+                    |> (if next.result == "mate" && next.pos.turn /= next.human then
+                            saveData [ ( "chessWon", "1" ) ]
+
+                        else
+                            identity
+                       )
+                    |> practiceIf "knight"
+                        (case next.history of
+                            ( previousPos, ( i, _, _ ) ) :: _ ->
+                                List.length next.history > List.length m.chess.history && Chess.get previousPos i == 2 * next.human
+
+                            _ ->
+                                False
+                        )
     in
     case action of
         Chess.Click i ->
